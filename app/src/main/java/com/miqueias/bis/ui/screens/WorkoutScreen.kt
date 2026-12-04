@@ -3,22 +3,28 @@ package com.miqueias.bis.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.miqueias.bis.ui.MainViewModel
+import com.miqueias.bis.ui.components.BisCard
+import kotlinx.coroutines.delay
 
 @Composable
 fun WorkoutScreen(vm: MainViewModel, dayId: String, onFinished: () -> Unit) {
@@ -49,29 +57,82 @@ fun WorkoutScreen(vm: MainViewModel, dayId: String, onFinished: () -> Unit) {
 
     if (finished) {
         Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Treino concluído!", style = MaterialTheme.typography.headlineMedium)
-            Text(syncMessage)
-            Button(onClick = onFinished, modifier = Modifier.fillMaxWidth()) { Text("Voltar para Hoje") }
+            Spacer(modifier = Modifier.height(16.dp))
+            Text("Treino concluído!", style = MaterialTheme.typography.headlineLarge)
+            Text(syncMessage, style = MaterialTheme.typography.bodyMedium)
+            Button(onClick = onFinished, modifier = Modifier.fillMaxWidth()) { Text("Voltar para Início") }
         }
         return
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        item { Spacer(modifier = Modifier.height(8.dp)) }
         item {
             Text(day.title, style = MaterialTheme.typography.headlineMedium)
-            Text("Anote a carga real do halter em cada série. Não há carga prescrita: use o que você já consegue fazer com boa técnica e PSE no alvo.", style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "Anote a carga real do halter em cada série. Não há carga prescrita: use o que você já consegue fazer com boa técnica e PSE no alvo.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
-        items(day.exercises) { planned ->
+        items(day.exercises, key = { it.exerciseId }) { planned ->
             val def = vm.exerciseDef(planned.exerciseId)
             val sets = current.sets[planned.exerciseId].orEmpty()
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Timer de descanso do exercício (só estado local da tela).
+            var remaining by remember { mutableStateOf<Int?>(null) }
+            var running by remember { mutableStateOf(false) }
+            LaunchedEffect(running) {
+                while (running) {
+                    delay(1000)
+                    val next = (remaining ?: 0) - 1
+                    if (next <= 0) {
+                        remaining = 0
+                        running = false
+                    } else {
+                        remaining = next
+                    }
+                }
+            }
+            BisCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(def.name, style = MaterialTheme.typography.titleMedium)
-                    Text("Planejado: ${planned.sets} séries • ${planned.reps} reps • ${planned.rpe} • descanso ${planned.restSeconds}s")
+                    Text(
+                        "Planejado: ${planned.sets} séries • ${planned.reps} reps • ${planned.rpe} • descanso ${planned.restSeconds}s",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Text("Dica: ${def.tip}", style = MaterialTheme.typography.bodySmall)
+                    OutlinedButton(
+                        onClick = {
+                            when {
+                                remaining == null -> {
+                                    remaining = planned.restSeconds
+                                    running = true
+                                }
+                                running -> running = false
+                                remaining == 0 -> {
+                                    remaining = planned.restSeconds
+                                    running = true
+                                }
+                                else -> running = true
+                            }
+                        },
+                        shape = RoundedCornerShape(20.dp)
+                    ) {
+                        Icon(Icons.Filled.Timer, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            when {
+                                remaining == null -> "Descanso: ${planned.restSeconds} s"
+                                running -> "Pausar • ${formatSeconds(remaining!!)}"
+                                remaining == 0 -> "Descanso concluído — reiniciar"
+                                else -> "Continuar • ${formatSeconds(remaining!!)}"
+                            }
+                        )
+                    }
                     sets.forEach { set ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Checkbox(
@@ -107,7 +168,11 @@ fun WorkoutScreen(vm: MainViewModel, dayId: String, onFinished: () -> Unit) {
                             )
                         }
                     }
-                    Text("Substituto, se precisar: ${def.substitute}", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "Substituto, se precisar: ${def.substitute}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -116,8 +181,10 @@ fun WorkoutScreen(vm: MainViewModel, dayId: String, onFinished: () -> Unit) {
                 value = note,
                 onValueChange = { note = it; vm.updateSessionNote(it) },
                 label = { Text("Anotação da sessão (como você se sentiu, sono, dor, etc.)") },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp)
             )
+            Spacer(modifier = Modifier.height(8.dp))
             Button(
                 onClick = { vm.finishWorkout { finished = true } },
                 modifier = Modifier.fillMaxWidth()
@@ -126,7 +193,14 @@ fun WorkoutScreen(vm: MainViewModel, dayId: String, onFinished: () -> Unit) {
                 onClick = { vm.cancelWorkout(); onFinished() },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Cancelar (não salvar)") }
-            Text("Ao concluir, o app salva o treino no celular e tenta gravar a sessão no Health Connect.", style = MaterialTheme.typography.bodySmall)
+            Text(
+                "Ao concluir, o app salva o treino no celular e tenta gravar a sessão no Health Connect.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
+
+private fun formatSeconds(total: Int): String = "%02d:%02d".format(total / 60, total % 60)

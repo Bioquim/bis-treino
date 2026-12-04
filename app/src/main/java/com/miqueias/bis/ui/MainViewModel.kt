@@ -16,6 +16,7 @@ import com.miqueias.bis.model.WorkoutDay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -52,6 +53,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
     val measures = db.bodyMeasureDao().all()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val allSets = db.workoutLogDao().allSets()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val themeMode = prefs.themeMode
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "sistema")
+
+    private val _weekOffset = MutableStateFlow(0)
+    val weekOffset: StateFlow<Int> = _weekOffset
 
     private val _planStart = MutableStateFlow<LocalDate?>(null)
     val planStart: StateFlow<LocalDate?> = _planStart
@@ -74,13 +83,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     init {
         viewModelScope.launch {
             _planStart.value = prefs.ensurePlanStart()
+            _weekOffset.value = prefs.weekOffset.first()
             refreshHealth()
         }
     }
 
+    fun setThemeMode(mode: String) {
+        viewModelScope.launch { prefs.setThemeMode(mode) }
+    }
+
     fun currentWeek(): Int {
         val start = _planStart.value ?: return 1
-        return prefs.currentWeek(start)
+        return (prefs.currentWeek(start) + _weekOffset.value).coerceIn(1, 12)
+    }
+
+    /** Passos −/+ da tela Plano: movem a semana exibida sem mudar o início do plano. */
+    fun adjustWeek(delta: Int) {
+        viewModelScope.launch {
+            val start = _planStart.value ?: return@launch
+            val base = prefs.currentWeek(start)
+            val target = (currentWeek() + delta).coerceIn(1, 12)
+            val offset = target - base
+            _weekOffset.value = offset
+            prefs.setWeekOffset(offset)
+        }
     }
 
     fun todayWorkout(): WorkoutDay? =
@@ -195,6 +221,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun resetPlan() {
         viewModelScope.launch {
             prefs.resetPlanStart()
+            prefs.setWeekOffset(0)
+            _weekOffset.value = 0
             _planStart.value = prefs.ensurePlanStart()
         }
     }

@@ -54,6 +54,9 @@ interface WorkoutLogDao {
     fun workoutCount(): Flow<Int>
     @Query("SELECT * FROM set_logs WHERE workoutLogId = :workoutId ORDER BY id ASC")
     suspend fun setsOf(workoutId: Long): List<SetLogEntity>
+
+    @Query("SELECT * FROM set_logs ORDER BY id ASC")
+    fun allSets(): Flow<List<SetLogEntity>>
 }
 
 @Dao

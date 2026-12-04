@@ -151,6 +151,6 @@ app-android-bis/
 └── README.md
 ```
 
-Versões: Kotlin 1.9.24, AGP 8.5.2, Gradle 8.7, compileSdk/targetSdk 34,
+Versões: Kotlin 1.9.24, AGP 8.7.3, Gradle 8.11.1, compileSdk/targetSdk 35,
 minSdk 28, Compose BOM 2024.09.00, Room 2.6.1, DataStore 1.1.1,
 Health Connect Client 1.1.0-alpha11, Navigation Compose 2.7.7.
