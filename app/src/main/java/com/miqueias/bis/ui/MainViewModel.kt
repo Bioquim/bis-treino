@@ -1,0 +1,201 @@
+package com.miqueias.bis.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.room.Room
+import com.miqueias.bis.data.PlanData
+import com.miqueias.bis.data.Prefs
+import com.miqueias.bis.data.health.HealthConnectManager
+import com.miqueias.bis.data.local.AppDatabase
+import com.miqueias.bis.data.local.BodyMeasureEntity
+import com.miqueias.bis.data.local.SetLogEntity
+import com.miqueias.bis.data.local.WorkoutLogEntity
+import com.miqueias.bis.model.ExerciseDef
+import com.miqueias.bis.model.WorkoutDay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDate
+
+data class SetEntry(
+    val setNumber: Int,
+    val weightKg: String = "",
+    val repsDone: String = "",
+    val rpe: Int = 7,
+    val done: Boolean = false
+)
+
+data class ActiveWorkout(
+    val day: WorkoutDay,
+    val startedAt: Instant,
+    val sets: Map<String, List<SetEntry>>, // exerciseId -> séries
+    val note: String = ""
+)
+
+class MainViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val prefs = Prefs(application)
+    val health = HealthConnectManager(application)
+
+    private val db = Room.databaseBuilder(application, AppDatabase::class.java, "bis.db")
+        .fallbackToDestructiveMigration()
+        .build()
+
+    val plan = PlanData.buildPlan()
+    val workouts = db.workoutLogDao().allWorkouts()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val workoutCount = db.workoutLogDao().workoutCount()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+    val measures = db.bodyMeasureDao().all()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _planStart = MutableStateFlow<LocalDate?>(null)
+    val planStart: StateFlow<LocalDate?> = _planStart
+
+    private val _healthSnapshot = MutableStateFlow<HealthConnectManager.HealthSnapshot?>(null)
+    val healthSnapshot: StateFlow<HealthConnectManager.HealthSnapshot?> = _healthSnapshot
+
+    private val _healthAvailable = MutableStateFlow(false)
+    val healthAvailable: StateFlow<Boolean> = _healthAvailable
+
+    private val _healthPermissionsOk = MutableStateFlow(false)
+    val healthPermissionsOk: StateFlow<Boolean> = _healthPermissionsOk
+
+    private val _activeWorkout = MutableStateFlow<ActiveWorkout?>(null)
+    val activeWorkout: StateFlow<ActiveWorkout?> = _activeWorkout
+
+    private val _lastSyncMessage = MutableStateFlow("")
+    val lastSyncMessage: StateFlow<String> = _lastSyncMessage
+
+    init {
+        viewModelScope.launch {
+            _planStart.value = prefs.ensurePlanStart()
+            refreshHealth()
+        }
+    }
+
+    fun currentWeek(): Int {
+        val start = _planStart.value ?: return 1
+        return prefs.currentWeek(start)
+    }
+
+    fun todayWorkout(): WorkoutDay? =
+        PlanData.todayWorkout(currentWeek(), LocalDate.now().dayOfWeek.value)
+
+    fun nextWorkout(): WorkoutDay? {
+        val week = currentWeek()
+        val today = LocalDate.now().dayOfWeek.value
+        val days = plan.first { it.week == week }.days
+        return days.firstOrNull { codeToIso(it.code) >= today } ?: days.firstOrNull()
+    }
+
+    private fun codeToIso(code: String): Int = when (code) {
+        "A" -> 1; "B" -> 2; "C" -> 4; else -> 5
+    }
+
+    fun exerciseDef(id: String): ExerciseDef = com.miqueias.bis.data.ExerciseCatalog.byId(id)
+
+    fun startWorkout(day: WorkoutDay) {
+        if (_activeWorkout.value?.day?.id == day.id) return
+        val sets = day.exercises.associate { ex ->
+            ex.exerciseId to (1..ex.sets).map { SetEntry(setNumber = it) }
+        }
+        _activeWorkout.value = ActiveWorkout(day = day, startedAt = Instant.now(), sets = sets)
+    }
+
+    fun updateSet(exerciseId: String, setNumber: Int, weight: String? = null, reps: String? = null, rpe: Int? = null, done: Boolean? = null) {
+        val active = _activeWorkout.value ?: return
+        val list = active.sets[exerciseId] ?: return
+        val updated = list.map {
+            if (it.setNumber != setNumber) it else it.copy(
+                weightKg = weight ?: it.weightKg,
+                repsDone = reps ?: it.repsDone,
+                rpe = rpe ?: it.rpe,
+                done = done ?: it.done
+            )
+        }
+        _activeWorkout.value = active.copy(sets = active.sets + (exerciseId to updated))
+    }
+
+    fun updateSessionNote(note: String) {
+        _activeWorkout.value = _activeWorkout.value?.copy(note = note)
+    }
+
+    fun cancelWorkout() { _activeWorkout.value = null }
+
+    fun finishWorkout(onDone: (Boolean) -> Unit = {}) {
+        val active = _activeWorkout.value ?: return
+        viewModelScope.launch {
+            val finishedAt = Instant.now()
+            val allSets = active.sets.flatMap { (exId, list) ->
+                val def = exerciseDef(exId)
+                list.map {
+                    SetLogEntity(
+                        workoutLogId = 0,
+                        exerciseId = exId,
+                        exerciseName = def.name,
+                        setNumber = it.setNumber,
+                        weightKg = it.weightKg.replace(",", ".").toDoubleOrNull(),
+                        repsDone = it.repsDone.toIntOrNull(),
+                        rpe = it.rpe,
+                        done = it.done
+                    )
+                }
+            }
+            val doneRpes = allSets.filter { it.done && it.rpe != null }.mapNotNull { it.rpe }
+            val logId = db.workoutLogDao().insertWorkout(
+                WorkoutLogEntity(
+                    dayId = active.day.id,
+                    week = active.day.week,
+                    code = active.day.code,
+                    title = active.day.title,
+                    startedAtEpochMs = active.startedAt.toEpochMilli(),
+                    finishedAtEpochMs = finishedAt.toEpochMilli(),
+                    sessionNote = active.note,
+                    avgRpe = if (doneRpes.isEmpty()) null else doneRpes.average()
+                )
+            )
+            db.workoutLogDao().insertSets(allSets.map { it.copy(workoutLogId = logId) })
+            val synced = health.writeExerciseSession(active.startedAt, finishedAt, active.day.title)
+            _lastSyncMessage.value = if (synced) {
+                "Treino gravado no Health Connect."
+            } else {
+                "Treino salvo no app. Não foi possível gravar no Health Connect — veja Ajustes."
+            }
+            _activeWorkout.value = null
+            onDone(synced)
+        }
+    }
+
+    fun addMeasure(weightKg: Double?, waistCm: Double?, note: String = "") {
+        viewModelScope.launch {
+            db.bodyMeasureDao().insert(
+                BodyMeasureEntity(
+                    dateEpochMs = System.currentTimeMillis(),
+                    weightKg = weightKg,
+                    waistCm = waistCm,
+                    note = note
+                )
+            )
+        }
+    }
+
+    fun refreshHealth() {
+        viewModelScope.launch {
+            _healthAvailable.value = health.isAvailable()
+            _healthPermissionsOk.value = health.hasAllPermissions()
+            _healthSnapshot.value = health.readSnapshot()
+        }
+    }
+
+    fun resetPlan() {
+        viewModelScope.launch {
+            prefs.resetPlanStart()
+            _planStart.value = prefs.ensurePlanStart()
+        }
+    }
+}
