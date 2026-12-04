@@ -38,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -322,7 +323,7 @@ private fun heroMuscles(vm: MainViewModel, day: WorkoutDay): List<String> {
 private fun estimatedMinutes(day: WorkoutDay): Int {
     val workSeconds = day.exercises.sumOf { it.sets * (40 + it.restSeconds) }
     val total = 5 * 60 + 5 * 60 + workSeconds + if (day.finisher != null) 3 * 60 else 0
-    return (total / 60.0).let { kotlin.math.roundToInt(it) }
+    return (total / 60.0).roundToInt()
 }
 
 @OptIn(ExperimentalLayoutApi::class)
