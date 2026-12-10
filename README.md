@@ -15,8 +15,51 @@ ganhar fortalecimento e resistência física — em casa, só com halteres, 4 di
 | **Hoje** | Treino do dia (seg A, ter B, qui C, sex D), aquecimento, exercícios com séries/reps/PSE/descanso, dica de técnica e substituto, volta à calma. Quarta, sábado e domingo mostram descanso. |
 | **Plano** | As 12 semanas: 1–4 base, 5–8 progressão, 9–11 intensidade, 12 deload. |
 | **Treino** | Execução: marcar série feita, registrar a carga real do halter (kg), reps feitas, PSE 1–10 por série e anotação da sessão. Ao concluir, salva no celular (Room) e grava a sessão no Health Connect. |
+| **Análise** | Análise de vídeo de treino 100% no aparelho (ver abaixo). |
 | **Progresso** | Peso e cintura (registro manual), treinos concluídos (x/48), gráfico simples de peso e dados do relógio (passos, sono, peso, FC) quando sincronizados. |
 | **Ajustes** | Status do Health Connect, pedido de permissões, passo a passo Samsung Health → Health Connect e reinício do plano. |
+
+## Análise de vídeo de treino (nova)
+
+Na aba **Análise**, o app analisa um vídeo curto do exercício e devolve uma
+nota por repetição — sem servidor, sem conta e sem enviar o vídeo para lado
+nenhum. O vídeo é processado no próprio telemóvel com o modelo oficial
+MediaPipe Pose Landmarker Lite (`app/src/main/assets/pose_landmarker_lite.task`,
+5,6 MB), que acompanha os 33 pontos do corpo em cada quadro.
+
+**Como usar:** escolha o exercício → grave o vídeo seguindo as instruções da
+tela (de lado, corpo inteiro, câmara parada, boa luz, até 30 s) → escolha o
+vídeo da galeria → toque em **Analisar vídeo** → veja o relatório → toque em
+**Salvar análise** para guardar no histórico da mesma tela.
+
+**Exercícios suportados nesta v1 (só os do catálogo real do plano):**
+Desenvolvimento com halteres e Agachamento goblet. Os outros exercícios ainda
+não têm análise — o app diz isso na tela, em vez de inventar uma nota.
+
+**Como a nota é calculada (rubrica aberta, em `analysis/RepScoring.kt`):**
+cada repetição começa com 100 pontos e perde pontos conforme 4 critérios —
+descida abaixo de 1,0 s (a descida rápida demais perde 8; abaixo de 0,7 s,
+perde 12), extensão do cotovelo/joelho abaixo de 170° no topo (perde 10;
+abaixo de 160°, perde 15), inclinação do tronco acima de 15° (perde 8; acima
+de 25°, perde 12) e diferença acima de 10° entre os lados esquerdo e direito
+(perde 5; acima de 15°, perde 8). A nota média é a média das repetições.
+Veredicto: média ≥ 80 sem penalização grave = "Técnica sólida e repetível";
+≥ 65 = "Boa base, com ajustes a fazer"; abaixo disso = "Precisa de ajustes
+antes de subir a carga". O relatório mostra ainda o que estava certo e até 3
+correções, por ordem dos pontos perdidos.
+
+**Limites honestos:** a deteção depende de luz, enquadramento e roupa (roupa
+muito larga confunde o modelo); o vídeo é analisado a ~10 quadros por segundo,
+por isso os tempos têm resolução de 0,1 s; só 1 pessoa por vídeo; vídeos com
+mais de 30 s são rejeitados. Quando o corpo não é detetado em quadros
+suficientes, ou nenhuma repetição completa é encontrada, a análise sai como
+**inconclusiva, sem nota** — o app nunca inventa valores. E é um segundo olhar
+sobre a técnica, não um diagnóstico: **não substitui um profissional de
+educação física**. Se sentir dor, pare o exercício e procure um profissional.
+
+**Dados guardados:** as análises salvas ficam no celular (Room, tabela
+`video_analyses`, base v2 com migração 1→2 que preserva os logs antigos).
+O vídeo em si não é guardado pelo app — fica só na galeria.
 
 ### Plano embutido (editável)
 
@@ -110,7 +153,7 @@ o app nunca inventa valores de peso, sono, passos ou FC.
 ## Dados guardados
 
 - **No celular (Room, `bis.db`):** treinos concluídos, séries (carga/reps/PSE),
-  medidas de peso e cintura e anotações. Nada disso sai do celular por conta do app.
+  medidas de peso e cintura, anotações e análises de vídeo guardadas. Nada disso sai do celular por conta do app.
 - **No Health Connect:** só a sessão de exercício concluída (tipo, início, fim, título).
 - **Preferências (DataStore):** data de início das 12 semanas.
 
@@ -138,6 +181,9 @@ app-android-bis/
 │       ├── AndroidManifest.xml
 │       ├── java/com/miqueias/bis/
 │       │   ├── MainActivity.kt            # Navegação (Hoje / Plano / Progresso / Ajustes + Treino)
+│       │   ├── analysis/                  # Análise de vídeo no aparelho
+│       │   │   ├── RepScoring.kt          # Ângulos, repetições, rubrica (puro Kotlin, sem Android)
+│       │   │   └── VideoPoseAnalyzer.kt   # Quadros + MediaPipe Pose Landmarker (modo VIDEO)
 │       │   ├── model/Plan.kt              # Tipos do plano
 │       │   ├── data/PlanData.kt           # Catálogo de exercícios + plano de 12 semanas
 │       │   ├── data/Prefs.kt              # DataStore — início do plano
@@ -145,7 +191,7 @@ app-android-bis/
 │       │   ├── data/health/HealthConnectManager.kt
 │       │   ├── ui/MainViewModel.kt        # Estado do app
 │       │   ├── ui/theme/Theme.kt
-│       │   └── ui/screens/                # Today, Plan, Workout, Progress, Settings
+│       │   └── ui/screens/                # Today, Plan, Workout, Progress, Settings, VideoAnalysis
 │       └── res/                           # Tema, strings, ícone
 ├── build.gradle.kts / settings.gradle.kts / gradle.properties
 └── README.md
@@ -153,4 +199,5 @@ app-android-bis/
 
 Versões: Kotlin 1.9.24, AGP 8.7.3, Gradle 8.11.1, compileSdk/targetSdk 35,
 minSdk 28, Compose BOM 2024.09.00, Room 2.6.1, DataStore 1.1.1,
-Health Connect Client 1.1.0-alpha11, Navigation Compose 2.7.7.
+Health Connect Client 1.1.0-alpha11, Navigation Compose 2.7.7,
+MediaPipe tasks-vision 0.10.35 (modelo Pose Landmarker Lite embutido em assets/).

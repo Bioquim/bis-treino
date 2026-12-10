@@ -77,6 +77,12 @@ dependencies {
     // Health Connect — leitura de peso/sono/passos/FC e escrita de sessões de exercício
     implementation("androidx.health.connect:connect-client:1.1.0-alpha11")
 
+    // MediaPipe Pose Landmarker — análise de vídeo de treino 100% no aparelho.
+    // Versão 0.10.35: a mais recente da linha 0.10.x no Maven Central (27/04/2026).
+    // A API usada (PoseLandmarker, RunningMode.VIDEO, detectForVideo) é a mesma
+    // desde o 0.10.14; se a resolução falhar no CI, o recuo seguro é 0.10.26.
+    implementation("com.google.mediapipe:tasks-vision:0.10.35")
+
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

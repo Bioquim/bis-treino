@@ -7,9 +7,11 @@ import androidx.room.Room
 import com.miqueias.bis.data.PlanData
 import com.miqueias.bis.data.Prefs
 import com.miqueias.bis.data.health.HealthConnectManager
+import com.miqueias.bis.analysis.VideoAnalysisResult
 import com.miqueias.bis.data.local.AppDatabase
 import com.miqueias.bis.data.local.BodyMeasureEntity
 import com.miqueias.bis.data.local.SetLogEntity
+import com.miqueias.bis.data.local.VideoAnalysisEntity
 import com.miqueias.bis.data.local.WorkoutLogEntity
 import com.miqueias.bis.model.ExerciseDef
 import com.miqueias.bis.model.WorkoutDay
@@ -43,7 +45,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val health = HealthConnectManager(application)
 
     private val db = Room.databaseBuilder(application, AppDatabase::class.java, "bis.db")
-        .fallbackToDestructiveMigration()
+        .addMigrations(AppDatabase.MIGRATION_1_2)
         .build()
 
     val plan = PlanData.buildPlan()
@@ -54,6 +56,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val measures = db.bodyMeasureDao().all()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val allSets = db.workoutLogDao().allSets()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val videoAnalyses = db.videoAnalysisDao().all()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val themeMode = prefs.themeMode
@@ -195,6 +199,34 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _activeWorkout.value = null
             onDone(synced)
         }
+    }
+
+    /** Guarda uma análise de vídeo (conclusiva ou inconclusiva) no histórico local. */
+    fun saveVideoAnalysis(result: VideoAnalysisResult) {
+        viewModelScope.launch {
+            db.videoAnalysisDao().insert(
+                VideoAnalysisEntity(
+                    exerciseId = result.exerciseId,
+                    exerciseName = result.exerciseName,
+                    dateEpochMs = System.currentTimeMillis(),
+                    repCount = result.repCount,
+                    averageScore = result.averageScore,
+                    repScoresCsv = result.reps.joinToString(";") { it.score.toString() },
+                    averageDescentSeconds = result.averageDescentSeconds,
+                    maxExtensionDegrees = result.maxExtensionDegrees,
+                    maxTrunkLeanDegrees = result.maxTrunkLeanDegrees,
+                    strengthsCsv = result.strengths.joinToString(";"),
+                    correctionsCsv = result.corrections.joinToString(";"),
+                    verdict = result.verdict,
+                    inconclusive = result.inconclusive,
+                    inconclusiveReason = result.inconclusiveReason
+                )
+            )
+        }
+    }
+
+    fun deleteVideoAnalysis(id: Long) {
+        viewModelScope.launch { db.videoAnalysisDao().delete(id) }
     }
 
     fun addMeasure(weightKg: Double?, waistCm: Double?, note: String = "") {

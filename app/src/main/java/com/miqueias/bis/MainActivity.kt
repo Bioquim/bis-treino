@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -33,6 +34,7 @@ import com.miqueias.bis.ui.screens.ExercisesScreen
 import com.miqueias.bis.ui.screens.HomeScreen
 import com.miqueias.bis.ui.screens.PlanScreen
 import com.miqueias.bis.ui.screens.ProgressScreen
+import com.miqueias.bis.ui.screens.VideoAnalysisScreen
 import com.miqueias.bis.ui.screens.WorkoutScreen
 import com.miqueias.bis.ui.theme.BiSTheme
 
@@ -46,6 +48,7 @@ class MainActivity : ComponentActivity() {
 private sealed class Tab(val route: String, val label: String, val icon: ImageVector) {
     data object Inicio : Tab("inicio", "Início", Icons.Filled.Home)
     data object Exercicios : Tab("exercicios", "Exercícios", Icons.Filled.FitnessCenter)
+    data object Analise : Tab("analise", "Análise", Icons.Filled.Videocam)
     data object Progresso : Tab("progresso", "Progresso", Icons.Filled.TrendingUp)
     data object Plano : Tab("plano", "Plano", Icons.Filled.DateRange)
 }
@@ -55,7 +58,7 @@ fun BiSApp() {
     val vm: MainViewModel = viewModel()
     val themeMode by vm.themeMode.collectAsState()
     val navController = rememberNavController()
-    val tabs = listOf(Tab.Inicio, Tab.Exercicios, Tab.Progresso, Tab.Plano)
+    val tabs = listOf(Tab.Inicio, Tab.Exercicios, Tab.Analise, Tab.Progresso, Tab.Plano)
     BiSTheme(themeMode) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
@@ -90,6 +93,7 @@ fun BiSApp() {
                     HomeScreen(vm) { dayId -> navController.navigate("treino/$dayId") }
                 }
                 composable(Tab.Exercicios.route) { ExercisesScreen(vm) }
+                composable(Tab.Analise.route) { VideoAnalysisScreen(vm) }
                 composable(Tab.Progresso.route) { ProgressScreen(vm) }
                 composable(Tab.Plano.route) { PlanScreen(vm) }
                 composable(
