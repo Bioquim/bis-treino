@@ -3,6 +3,7 @@ package com.miqueias.bis.analysis
 import kotlin.math.PI
 import kotlin.math.acos
 import kotlin.math.atan2
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
@@ -394,7 +395,7 @@ fun analyzeVideoFrames(
     val hasGrave = reps.any { rep ->
         rep.deductions.any { it.contains("muito rápida") || it.contains("incompleta") || it.contains("demais") }
     }
-    val averageScore = kotlin.math.roundToInt(reps.map { it.score }.average())
+    val averageScore = reps.map { it.score }.average().roundToInt()
     val descents = windows.mapNotNull { it.descentSeconds }
     val avgDescent: Double? = if (descents.isEmpty()) null else descents.average()
     val maxExtension = windows.maxOf { it.maxExtension }
