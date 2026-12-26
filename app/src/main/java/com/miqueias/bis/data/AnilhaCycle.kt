@@ -49,27 +49,27 @@ object AnilhaCycle {
             date == inauguralDate -> DaySession(
                 date = date, kind = Kind.INAUGURAL,
                 title = PlanData.inauguralDay.title,
-                subtitle = "Linha de base + força leve + 20 min na beira-rio",
+                subtitle = "Força leve e 20 min na beira-rio",
                 location = PlanData.inauguralDay.location,
                 route = "treino/${PlanData.inauguralDay.id}",
                 week = 0, workoutDay = PlanData.inauguralDay
             )
             date.isBefore(inauguralDate) -> DaySession(
                 date = date, kind = Kind.BEFORE,
-                title = "O ciclo começa amanhã",
-                subtitle = "Sessão inaugural domingo, 27/12, no fim da tarde",
+                title = "Começa amanhã",
+                subtitle = "Inaugural domingo, 27/12, fim da tarde",
                 location = "Casa + beira-rio", route = "plano", week = 1
             )
             date.isAfter(endDate) -> DaySession(
                 date = date, kind = Kind.AFTER,
                 title = "Ciclo concluído",
-                subtitle = "12 semanas fechadas. Hora de decidir o próximo ciclo.",
+                subtitle = "12 semanas fechadas",
                 location = "", route = "progresso", week = 12
             )
             date.dayOfWeek == DayOfWeek.SATURDAY -> DaySession(
                 date = date, kind = Kind.REST,
                 title = "Descanso",
-                subtitle = "Sábado fora do plano. Recuperação também é treino.",
+                subtitle = "Sábado livre",
                 location = "", route = "plano", week = week
             )
             date.dayOfWeek == DayOfWeek.TUESDAY || date.dayOfWeek == DayOfWeek.SUNDAY -> {
@@ -87,14 +87,14 @@ object AnilhaCycle {
                 if (day == null) {
                     DaySession(
                         date = date, kind = Kind.REST, title = "Descanso",
-                        subtitle = "Sem sessão planejada hoje.", location = "",
+                        subtitle = "Sem sessão hoje", location = "",
                         route = "plano", week = week
                     )
                 } else {
                     DaySession(
                         date = date, kind = Kind.STRENGTH,
                         title = day.title,
-                        subtitle = "Semana $week de 12 · ${Block.of(week).label} · ${day.durationLabel}",
+                        subtitle = day.durationLabel,
                         location = day.location, route = "treino/${day.id}",
                         week = week, workoutDay = day
                     )

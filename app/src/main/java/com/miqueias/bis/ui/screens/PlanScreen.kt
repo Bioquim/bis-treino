@@ -1,9 +1,10 @@
 package com.miqueias.bis.ui.screens
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,16 +15,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.DirectionsRun
+import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.SettingsBrightness
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,92 +40,97 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.miqueias.bis.data.PlanData
+import com.miqueias.bis.model.Block
+import com.miqueias.bis.model.WeekPlan
 import com.miqueias.bis.ui.MainViewModel
 import com.miqueias.bis.ui.components.BisCard
+import com.miqueias.bis.ui.components.InfoChip
+import com.miqueias.bis.ui.components.InsetDivider
+import com.miqueias.bis.ui.components.ScreenHeader
+import com.miqueias.bis.ui.components.SectionTitle
 import com.miqueias.bis.ui.components.SegmentedControl
 import com.miqueias.bis.ui.components.SegmentedOption
 
 @Composable
 fun PlanScreen(vm: MainViewModel) {
-    // Recompõe quando o passo −/+ muda a semana.
     @Suppress("UNUSED_VARIABLE")
     val weekOffset by vm.weekOffset.collectAsState()
     val themeMode by vm.themeMode.collectAsState()
     val currentWeek = vm.currentWeek()
     val currentPlan = vm.plan.first { it.week == currentWeek }
+    val currentBlock = Block.of(currentWeek)
+    var expandedBlock by remember { mutableStateOf<Block?>(currentBlock) }
     var expandedWeek by remember { mutableStateOf<Int?>(currentWeek) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item { Spacer(modifier = Modifier.height(8.dp)) }
-        item {
-            Text("Plano", style = MaterialTheme.typography.headlineLarge)
-            Text(
-                "12 semanas · 28/12/2026 a 21/03/2027 · força A/B/C/D + corrida terça e domingo · sábado fora",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        // Semana atual + passo − / +.
+        item { Spacer(modifier = Modifier.height(4.dp)) }
+        item { ScreenHeader("Plano", "12 semanas · 28/12 a 21/03") }
+
+        // Semana atual com passo manual.
         item {
             BisCard(modifier = Modifier.fillMaxWidth()) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         Text(
                             "Semana atual",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Text(currentPlan.blockName, style = MaterialTheme.typography.headlineMedium)
-                        Text(
-                            "Avança sozinha a cada 7 dias",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Text(currentPlan.blockName, style = MaterialTheme.typography.headlineSmall)
+                        InfoChip(label = "Avança sozinha")
                     }
                     IconButton(
                         onClick = { vm.adjustWeek(-1) },
                         enabled = currentWeek > 1,
                         modifier = Modifier
-                            .size(56.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                     ) {
-                        Icon(Icons.Filled.Remove, contentDescription = "Semana anterior", modifier = Modifier.size(28.dp))
+                        Icon(Icons.Filled.Remove, contentDescription = "Semana anterior")
                     }
                     Text(
                         "$currentWeek",
                         style = MaterialTheme.typography.displayLarge,
-                        modifier = Modifier.width(64.dp),
+                        modifier = Modifier.width(56.dp),
                         textAlign = TextAlign.Center
                     )
                     IconButton(
                         onClick = { vm.adjustWeek(1) },
                         enabled = currentWeek < 12,
                         modifier = Modifier
-                            .size(56.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                     ) {
-                        Icon(Icons.Filled.Add, contentDescription = "Próxima semana", modifier = Modifier.size(28.dp))
+                        Icon(Icons.Filled.Add, contentDescription = "Próxima semana")
                     }
                 }
             }
         }
-        // Aparência.
+
+        // Aparência compacta.
         item {
             BisCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Aparência", style = MaterialTheme.typography.titleMedium)
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text("Aparência", style = MaterialTheme.typography.titleSmall)
                     SegmentedControl(
                         options = listOf(
                             SegmentedOption("Sistema", Icons.Filled.SettingsBrightness),
@@ -147,92 +155,206 @@ fun PlanScreen(vm: MainViewModel) {
                 }
             }
         }
+
+        item { SectionTitle("Blocos") }
+
+        // Linha do tempo dos 4 blocos. Toque abre as semanas.
         item {
-            Text("Periodização", style = MaterialTheme.typography.headlineSmall)
-        }
-        items(vm.plan, key = { it.week }) { weekPlan ->
-            val isCurrent = weekPlan.week == currentWeek
-            val expanded = expandedWeek == weekPlan.week
-            val firstPlanned = weekPlan.days.first().exercises.first()
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { expandedWeek = if (expanded) null else weekPlan.week },
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(
-                    containerColor = if (isCurrent) MaterialTheme.colorScheme.primaryContainer
-                    else MaterialTheme.colorScheme.surface
-                ),
-                border = if (isCurrent) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "%02d".format(weekPlan.week),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = if (isCurrent) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.width(48.dp)
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(weekPlan.blockName, style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                weekPlan.goal,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+            BisCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                    Block.entries.forEachIndexed { index, block ->
+                        val weeks = vm.plan.filter { it.week in block.weeks }
+                        val isCurrent = block == currentBlock
+                        val expanded = expandedBlock == block
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    expandedBlock = if (expanded) null else block
+                                }
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                        ) {
+                            // Trilho da linha do tempo.
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(if (isCurrent) 16.dp else 12.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (isCurrent) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.outline
+                                        )
+                                )
+                                if (index < Block.entries.lastIndex) {
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(top = 4.dp)
+                                            .width(2.dp)
+                                            .height(40.dp)
+                                            .background(MaterialTheme.colorScheme.outlineVariant)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(16.dp))
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        block.label,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = if (isCurrent) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurface
+                                    )
+                                    if (isCurrent) InfoChip(label = "Agora", accent = true)
+                                }
+                                Text(
+                                    weeks.first().goal,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    InfoChip(
+                                        label = if (block.weeks.first == block.weeks.last)
+                                            "Semana ${block.weeks.first}"
+                                        else "Semanas ${block.weeks.first} a ${block.weeks.last}"
+                                    )
+                                    val first = weeks.first().days.first().exercises.first()
+                                    InfoChip(label = "${first.sets} × ${first.reps}")
+                                    InfoChip(label = "${first.restSeconds} s")
+                                }
+                            }
+                            Icon(
+                                Icons.Filled.ChevronRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .rotate(if (expanded) 90f else 0f)
                             )
                         }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                "${firstPlanned.sets} × ${firstPlanned.reps}",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(
-                                "${firstPlanned.restSeconds} s",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    if (expanded) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        com.miqueias.bis.data.PlanData.runSessions(weekPlan.week).forEach { run ->
-                            Text(
-                                "${run.weekdayLabel} · ${run.title}: ${run.minutes} min — ${run.structure}",
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            Text(
-                                "${run.location} · ${run.distanceLabel}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                        }
-                        weekPlan.days.forEach { day ->
-                            Text(
-                                "${day.weekdayLabel} · Treino ${day.code}: ${day.focus} (${day.location})",
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            Text(
-                                day.exercises.joinToString(", ") { vm.exerciseDef(it.exerciseId).name },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
+                        AnimatedVisibility(visible = expanded) {
+                            Column(
+                                modifier = Modifier.padding(start = 48.dp, end = 16.dp, bottom = 8.dp)
+                            ) {
+                                weeks.forEach { weekPlan ->
+                                    WeekRow(
+                                        weekPlan = weekPlan,
+                                        isCurrent = weekPlan.week == currentWeek,
+                                        expanded = expandedWeek == weekPlan.week,
+                                        onToggle = {
+                                            expandedWeek =
+                                                if (expandedWeek == weekPlan.week) null
+                                                else weekPlan.week
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
         }
-        // Ajustes (Health Connect, Samsung Health, reiniciar plano) — antes era uma aba.
-        item {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("Ajustes e sincronização", style = MaterialTheme.typography.headlineSmall)
-        }
-        item {
-            SettingsContent(vm)
-        }
+
+        item { SectionTitle("Ajustes") }
+        item { SettingsContent(vm) }
         item { Spacer(modifier = Modifier.height(16.dp)) }
+    }
+}
+
+@Composable
+private fun WeekRow(
+    weekPlan: WeekPlan,
+    isCurrent: Boolean,
+    expanded: Boolean,
+    onToggle: () -> Unit
+) {
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(
+                    if (isCurrent) MaterialTheme.colorScheme.surfaceVariant
+                    else MaterialTheme.colorScheme.surface
+                )
+                .clickable { onToggle() }
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "Semana ${weekPlan.week}",
+                style = MaterialTheme.typography.titleSmall,
+                color = if (isCurrent) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            val runs = PlanData.runSessions(weekPlan.week)
+            InfoChip(label = "Corrida ${runs[0].minutes} e ${runs[1].minutes} min")
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+                Icons.Filled.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp).rotate(if (expanded) 90f else 0f)
+            )
+        }
+        AnimatedVisibility(visible = expanded) {
+            Column(
+                modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                // Ordem da semana: Seg, Ter, Qua, Qui, Sex, Dom.
+                val days = weekPlan.days.associateBy { it.weekdayLabel }
+                val runs = PlanData.runSessions(weekPlan.week).associateBy { it.weekdayLabel }
+                listOf("Seg", "Ter", "Qua", "Qui", "Sex", "Dom").forEach { label ->
+                    val day = days[label]
+                    val run = runs[label]
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = when {
+                                run != null -> Icons.Filled.DirectionsRun
+                                day != null && day.code == "C" && day.week <= 2 ->
+                                    Icons.Filled.SelfImprovement
+                                else -> Icons.Filled.FitnessCenter
+                            },
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            when {
+                                run != null -> "$label · ${run.title}"
+                                day != null && day.code == "C" && day.week <= 2 ->
+                                    "$label · Descanso ativo"
+                                day != null -> "$label · Treino ${day.code} · ${day.focus}"
+                                else -> label
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            when {
+                                run != null -> "${run.minutes} min"
+                                day != null -> day.durationLabel
+                                else -> ""
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+        InsetDivider(start = 12)
     }
 }

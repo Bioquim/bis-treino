@@ -1,5 +1,7 @@
 package com.miqueias.bis.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +17,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -24,6 +30,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -33,10 +40,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.miqueias.bis.ui.MainViewModel
 import com.miqueias.bis.ui.components.BisCard
+import com.miqueias.bis.ui.components.InfoChip
 import kotlinx.coroutines.delay
 
 @Composable
@@ -45,6 +54,8 @@ fun WorkoutScreen(vm: MainViewModel, dayId: String, onFinished: () -> Unit) {
     val syncMessage by vm.lastSyncMessage.collectAsState()
     var note by remember { mutableStateOf("") }
     var finished by remember { mutableStateOf(false) }
+    var showWarmup by remember { mutableStateOf(false) }
+    var showCooldown by remember { mutableStateOf(false) }
 
     val day = com.miqueias.bis.data.PlanData.workoutById(dayId)
     if (day == null) {
@@ -55,13 +66,37 @@ fun WorkoutScreen(vm: MainViewModel, dayId: String, onFinished: () -> Unit) {
         vm.startWorkout(day)
     }
     val current = active ?: return
+    val activeRest = day.code == "C" && day.week <= 2
 
     if (finished) {
-        Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Spacer(modifier = Modifier.height(16.dp))
-            Text("Treino concluído!", style = MaterialTheme.typography.headlineLarge)
-            Text(syncMessage, style = MaterialTheme.typography.bodyMedium)
-            Button(onClick = onFinished, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Voltar para Hoje") }
+        Column(
+            modifier = Modifier.fillMaxSize().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(modifier = Modifier.height(48.dp))
+            Icon(
+                Icons.Filled.CheckCircle,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(64.dp)
+            )
+            Text(
+                if (activeRest) "Descanso ativo feito" else "Treino concluído",
+                style = MaterialTheme.typography.headlineMedium
+            )
+            if (syncMessage.isNotBlank()) {
+                Text(
+                    syncMessage,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Button(
+                onClick = onFinished,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().height(52.dp)
+            ) { Text("Voltar") }
         }
         return
     }
@@ -70,31 +105,71 @@ fun WorkoutScreen(vm: MainViewModel, dayId: String, onFinished: () -> Unit) {
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item { Spacer(modifier = Modifier.height(8.dp)) }
+        item { Spacer(modifier = Modifier.height(4.dp)) }
         item {
-            Text(day.title, style = MaterialTheme.typography.headlineMedium)
-            Text(
-                "${day.location} · ${day.durationLabel}. Anote a carga real em cada série. " +
-                    "Progressão dupla: bateu o topo da faixa em todas as séries, " +
-                    "sobe a carga 2,5–5% na próxima vez.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        item {
-            BisCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Aquecimento", style = MaterialTheme.typography.titleMedium)
-                    day.warmup.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    if (activeRest) "Descanso ativo" else day.title,
+                    style = MaterialTheme.typography.headlineMedium
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    InfoChip(
+                        icon = Icons.Filled.Place,
+                        label = day.location.substringBefore(" ·")
+                    )
+                    InfoChip(icon = Icons.Filled.Schedule, label = day.durationLabel)
+                    InfoChip(label = "${day.exercises.size} exercícios")
+                    if (activeRest) InfoChip(label = "Sem carga")
                 }
             }
         }
+
+        // Aquecimento atrás de toque.
+        item {
+            BisCard(modifier = Modifier.fillMaxWidth()) {
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showWarmup = !showWarmup }
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Aquecimento",
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        InfoChip(label = "${day.warmup.size} itens")
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Icon(
+                            Icons.Filled.ChevronRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                                .rotate(if (showWarmup) 90f else 0f)
+                        )
+                    }
+                    AnimatedVisibility(visible = showWarmup) {
+                        Column(
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            day.warmup.forEach {
+                                Text(it, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         items(day.exercises, key = { it.exerciseId }) { planned ->
             val def = vm.exerciseDef(planned.exerciseId)
             val sets = current.sets[planned.exerciseId].orEmpty()
-            // Timer de descanso do exercício (só estado local da tela).
             var remaining by remember { mutableStateOf<Int?>(null) }
             var running by remember { mutableStateOf(false) }
+            var showTip by remember { mutableStateOf(false) }
             LaunchedEffect(running) {
                 while (running) {
                     delay(1000)
@@ -108,131 +183,205 @@ fun WorkoutScreen(vm: MainViewModel, dayId: String, onFinished: () -> Unit) {
                 }
             }
             BisCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(def.name, style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "Planejado: ${planned.sets} séries • ${planned.reps} reps • ${planned.rpe} • descanso ${planned.restSeconds}s",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text("Dica: ${def.tip}", style = MaterialTheme.typography.bodySmall)
-                    vm.lastSetFor(planned.exerciseId)?.let { last ->
-                        Text(
-                            "Última vez: ${last.weightKg} kg × ${last.repsDone ?: "—"} reps. " +
-                                "Se bateu o topo da faixa, tente +2,5–5% hoje.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    if (planned.note.isNotBlank()) {
-                        Text(planned.note, style = MaterialTheme.typography.bodySmall)
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            when {
-                                remaining == null -> {
-                                    remaining = planned.restSeconds
-                                    running = true
-                                }
-                                running -> running = false
-                                remaining == 0 -> {
-                                    remaining = planned.restSeconds
-                                    running = true
-                                }
-                                else -> running = true
-                            }
-                        },
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(Icons.Filled.Timer, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            when {
-                                remaining == null -> "Descanso: ${planned.restSeconds} s"
-                                running -> "Pausar • ${formatSeconds(remaining!!)}"
-                                remaining == 0 -> "Descanso concluído — reiniciar"
-                                else -> "Continuar • ${formatSeconds(remaining!!)}"
-                            }
-                        )
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(def.name, style = MaterialTheme.typography.titleMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            InfoChip(label = "${planned.sets} × ${planned.reps}")
+                            InfoChip(label = planned.rpe)
+                            InfoChip(icon = Icons.Filled.Timer, label = "${planned.restSeconds} s")
+                        }
+                        vm.lastSetFor(planned.exerciseId)?.let { last ->
+                            InfoChip(
+                                label = "Última vez: ${last.weightKg} kg × ${last.repsDone ?: "--"}",
+                                accent = true
+                            )
+                        }
+                        if (planned.note.isNotBlank()) {
+                            Text(
+                                planned.note,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                     sets.forEach { set ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             Checkbox(
                                 checked = set.done,
-                                onCheckedChange = { vm.updateSet(planned.exerciseId, set.setNumber, done = it) }
+                                onCheckedChange = {
+                                    vm.updateSet(planned.exerciseId, set.setNumber, done = it)
+                                }
                             )
-                            Text("Série ${set.setNumber}", modifier = Modifier.width(64.dp))
+                            Text("${set.setNumber}", modifier = Modifier.width(16.dp))
                             OutlinedTextField(
                                 value = set.weightKg,
-                                onValueChange = { vm.updateSet(planned.exerciseId, set.setNumber, weight = it) },
-                                label = { Text("Carga (kg)") },
+                                onValueChange = {
+                                    vm.updateSet(planned.exerciseId, set.setNumber, weight = it)
+                                },
+                                label = { Text("Kg") },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 modifier = Modifier.weight(1f),
-                                singleLine = true
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp)
                             )
                             OutlinedTextField(
                                 value = set.repsDone,
-                                onValueChange = { vm.updateSet(planned.exerciseId, set.setNumber, reps = it) },
+                                onValueChange = {
+                                    vm.updateSet(planned.exerciseId, set.setNumber, reps = it)
+                                },
                                 label = { Text("Reps") },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier.weight(1f),
-                                singleLine = true
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp)
                             )
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("PSE série ${set.setNumber}: ${set.rpe}", modifier = Modifier.weight(1f))
+                            Text(
+                                "PSE ${set.rpe}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.width(56.dp)
+                            )
                             Slider(
                                 value = set.rpe.toFloat(),
-                                onValueChange = { vm.updateSet(planned.exerciseId, set.setNumber, rpe = it.toInt()) },
+                                onValueChange = {
+                                    vm.updateSet(planned.exerciseId, set.setNumber, rpe = it.toInt())
+                                },
                                 valueRange = 1f..10f,
                                 steps = 8,
-                                modifier = Modifier.weight(2f)
+                                modifier = Modifier.weight(1f)
                             )
                         }
                     }
-                    Text(
-                        "Substituto, se precisar: ${def.substitute}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-        item {
-            BisCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Volta à calma", style = MaterialTheme.typography.titleMedium)
-                    day.cooldown.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
-                    day.finisher?.let {
-                        Text(it, style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                when {
+                                    remaining == null -> {
+                                        remaining = planned.restSeconds
+                                        running = true
+                                    }
+                                    running -> running = false
+                                    remaining == 0 -> {
+                                        remaining = planned.restSeconds
+                                        running = true
+                                    }
+                                    else -> running = true
+                                }
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.height(48.dp)
+                        ) {
+                            Icon(
+                                Icons.Filled.Timer,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                when {
+                                    remaining == null -> "Descanso ${planned.restSeconds} s"
+                                    running -> formatSeconds(remaining!!)
+                                    remaining == 0 -> "De novo"
+                                    else -> "Continuar ${formatSeconds(remaining!!)}"
+                                }
+                            )
+                        }
+                        TextButton(onClick = { showTip = !showTip }) {
+                            Text(if (showTip) "Fechar" else "Dica")
+                        }
+                    }
+                    AnimatedVisibility(visible = showTip) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(def.tip, style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                "Substituto: ${def.substitute}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
         }
+
+        // Volta à calma atrás de toque.
         item {
-            OutlinedTextField(
-                value = note,
-                onValueChange = { note = it; vm.updateSessionNote(it) },
-                label = { Text("Anotação da sessão (como você se sentiu, sono, dor, etc.)") },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Button(
-                onClick = { vm.finishWorkout { finished = true } },
-                modifier = Modifier.fillMaxWidth().height(48.dp)
-            ) { Text("Concluir treino e gravar no Health Connect") }
-            OutlinedButton(
-                onClick = { vm.cancelWorkout(); onFinished() },
-                modifier = Modifier.fillMaxWidth().height(48.dp)
-            ) { Text("Cancelar (não salvar)") }
-            Text(
-                "Ao concluir, o app salva o treino no celular e tenta gravar a sessão no Health Connect.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(16.dp))
+            BisCard(modifier = Modifier.fillMaxWidth()) {
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showCooldown = !showCooldown }
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Volta à calma",
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Icon(
+                            Icons.Filled.ChevronRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                                .rotate(if (showCooldown) 90f else 0f)
+                        )
+                    }
+                    AnimatedVisibility(visible = showCooldown) {
+                        Column(
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            day.cooldown.forEach {
+                                Text(it, style = MaterialTheme.typography.bodyMedium)
+                            }
+                            day.finisher?.let {
+                                Text(
+                                    it,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it; vm.updateSessionNote(it) },
+                    label = { Text("Nota da sessão") },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+                Button(
+                    onClick = { vm.finishWorkout { finished = true } },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().height(56.dp)
+                ) { Text("Concluir treino") }
+                TextButton(
+                    onClick = { vm.cancelWorkout(); onFinished() },
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                ) { Text("Cancelar") }
+                Spacer(modifier = Modifier.height(16.dp))
+            }
         }
     }
 }

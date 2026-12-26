@@ -3,6 +3,7 @@
     <string name="app_name">Anilha</string>
     <string name="widget_hoje">Anilha · Treino de hoje</string>
     <string name="widget_sequencia">Anilha · Sequência</string>
+    <string name="widget_sequencia_larga">Anilha · Sequência grande</string>
     <string name="widget_peso">Anilha · Peso e meta</string>
     <string name="widget_corrida">Anilha · Próxima corrida</string>
 </resources>

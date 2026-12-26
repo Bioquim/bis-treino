@@ -34,10 +34,10 @@ class VideoPoseAnalyzer(private val context: Context) {
     }
 
     class VideoTooLongException(durationSeconds: Long) :
-        IllegalArgumentException("Vídeo com ${durationSeconds}s — o limite é 30 s. Grave um vídeo mais curto, só com as repetições.")
+        IllegalArgumentException("Vídeo de ${durationSeconds} s. O limite é 30 s.")
 
     class NoFramesException :
-        IllegalStateException("Não foi possível extrair quadros deste vídeo. Tente outro ficheiro de vídeo.")
+        IllegalStateException("Não deu para ler este vídeo. Tente outro.")
 
     /**
      * Analisa o vídeo e devolve o relatório. [onProgress] recebe

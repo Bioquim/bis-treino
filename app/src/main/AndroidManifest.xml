@@ -69,6 +69,17 @@
                 android:resource="@xml/widget_sequencia" />
         </receiver>
         <receiver
+            android:name=".widgets.SequenciaLargaWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_sequencia_larga">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_sequencia_larga" />
+        </receiver>
+        <receiver
             android:name=".widgets.PesoWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_peso">

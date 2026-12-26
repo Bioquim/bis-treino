@@ -203,9 +203,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             db.workoutLogDao().insertSets(allSets.map { it.copy(workoutLogId = logId) })
             val synced = health.writeExerciseSession(active.startedAt, finishedAt, active.day.title)
             _lastSyncMessage.value = if (synced) {
-                "Treino gravado no Health Connect."
+                "Treino salvo."
             } else {
-                "Treino salvo no app. Não foi possível gravar no Health Connect — veja Ajustes."
+                "Treino salvo no app. Health Connect falhou."
             }
             _activeWorkout.value = null
             AnilhaWidgets.refresh(getApplication<Application>())
@@ -281,9 +281,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val minutes = (durationMin ?: 20).coerceAtLeast(1).toLong()
             val synced = health.writeRunSession(now.minusSeconds(minutes * 60), now, title)
             _lastSyncMessage.value = if (synced) {
-                "Corrida gravada no Health Connect."
+                "Corrida salva."
             } else {
-                "Corrida salva no app. Não foi possível gravar no Health Connect — veja Plano → Ajustes."
+                "Corrida salva no app. Health Connect falhou."
             }
             AnilhaWidgets.refresh(getApplication<Application>())
             onDone(synced)

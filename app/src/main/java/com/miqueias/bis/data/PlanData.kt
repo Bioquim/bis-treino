@@ -11,13 +11,13 @@ import com.miqueias.bis.model.WorkoutDay
 object ExerciseCatalog {
     val all: List<ExerciseDef> = listOf(
         ExerciseDef("supino-halteres", "Supino com halteres", "Peito",
-            "Cotovelos a ~45° do tronco; desça devagar e empurre sem travar os cotovelos no final.",
+            "Cotovelos a 45°. Desça devagar, sem travar no topo.",
             "Flexão de braço (joelhos no chão, se precisar)"),
         ExerciseDef("supino-inclinado", "Supino inclinado com halteres", "Peito",
             "Banco levemente inclinado; foque em sentir o peito, não em balançar os halteres.",
             "Flexão com os pés elevados num degrau baixo"),
         ExerciseDef("crucifixo", "Crucifixo com halteres", "Peito",
-            "Cotovelos levemente dobrados o tempo todo; abra até sentir alongar, sem forçar o ombro.",
+            "Cotovelos levemente dobrados. Abra sem forçar o ombro.",
             "Flexão com as mãos mais afastadas"),
         ExerciseDef("flexao", "Flexão de braço", "Peito",
             "Corpo reto da cabeça aos calcanhares; desça o peito até quase tocar o chão.",
@@ -32,7 +32,7 @@ object ExerciseCatalog {
             "Suba um braço de cada vez até a altura dos olhos; não balance o tronco.",
             "Elevação lateral"),
         ExerciseDef("triceps-testa", "Tríceps testa com halteres", "Tríceps",
-            "Cotovelos apontados para cima e parados; desça o halter atrás da cabeça com controle.",
+            "Cotovelos para cima e parados. Desça com controle.",
             "Mergulho no banco (apoio)"),
         ExerciseDef("triceps-coice", "Tríceps coice", "Tríceps",
             "Tronco inclinado, cotovelo alto e parado; estenda só o antebraço.",
@@ -47,7 +47,7 @@ object ExerciseCatalog {
             "Apoie uma mão e um joelho no banco; puxe o halter até a cintura sem girar o tronco.",
             "Remada curvada com os dois halteres"),
         ExerciseDef("pullover", "Pullover com halter", "Costas / Peito",
-            "Deitado no banco, segure um halter com as duas mãos; desça atrás da cabeça com cotovelos levemente dobrados.",
+            "Um halter com as duas mãos. Desça atrás da cabeça.",
             "Remada curvada"),
         ExerciseDef("rosca-direta", "Rosca direta com halteres", "Bíceps",
             "Cotovelos colados ao corpo; suba sem balançar e desça devagar.",
@@ -59,7 +59,7 @@ object ExerciseCatalog {
             "Sentado, cotovelo apoiado na coxa; concentre na contração no topo.",
             "Rosca martelo"),
         ExerciseDef("goblet", "Agachamento goblet", "Pernas",
-            "Segure um halter junto ao peito; agache empurrando os joelhos para fora, peito aberto.",
+            "Halter no peito. Joelhos para fora, peito aberto.",
             "Agachamento livre (só peso do corpo)"),
         ExerciseDef("afundo", "Afundo com halteres", "Pernas",
             "Passo longo, tronco ereto; o joelho da frente não passa muito da ponta do pé.",
@@ -80,13 +80,13 @@ object ExerciseCatalog {
             "Antebraços no chão, corpo reto; respire sem deixar o quadril cair.",
             "Prancha com joelhos no chão"),
         ExerciseDef("abdominal-halter", "Abdominal com halter", "Core",
-            "Segure um halter leve junto ao peito; suba o tronco com controle, sem puxar o pescoço.",
+            "Halter leve no peito. Suba sem puxar o pescoço.",
             "Abdominal sem carga"),
         ExerciseDef("russian-twist", "Russian twist com halter", "Core",
             "Sentado, joelhos dobrados; gire o tronco para os lados segurando o halter.",
             "Prancha lateral (segundos por lado)"),
         ExerciseDef("dead-bug", "Dead bug", "Core",
-            "Deitado, braços e pernas para cima; estenda braço e perna opostos sem arquear a lombar.",
+            "Braço e perna opostos, sem arquear a lombar.",
             "Prancha"),
         ExerciseDef("polichinelo", "Polichinelo", "Resistência",
             "Ritmo constante, joelhos levemente dobrados ao pousar.",
@@ -124,10 +124,10 @@ object PlanData {
         week = 0,
         code = "INAUG",
         weekdayLabel = "Dom",
-        title = "Sessão inaugural — corpo inteiro leve",
-        focus = "Linha de base e calibragem (esforço 6/10)",
+        title = "Sessão inaugural",
+        focus = "Corpo inteiro leve",
         warmup = listOf(
-            "Linha de base (10 min): peso, cintura na altura do umbigo, fotos de frente e perfil",
+            "Peso, cintura e fotos (10 min)",
             "5 min de caminhada rápida",
             "Mobilidade de ombro, quadril e tornozelo"
         ),
@@ -140,10 +140,10 @@ object PlanData {
             PlannedExercise("prancha", 2, "30 s", "PSE 6", 60, "Respirando, sem prender o ar")
         ),
         cooldown = listOf(
-            "Beira-rio (20 min): 2 min de corrida leve + 2 min de caminhada, 5 voltas",
-            "5 min de caminhada leve e alongamento de panturrilha, posterior e peitoral"
+            "Beira-rio: 20 min, 2 min correndo e 2 min andando",
+            "5 min de caminhada e alongamento"
         ),
-        finisher = "Registre as cargas de hoje: elas são a base da progressão das 12 semanas.",
+        finisher = "Anote as cargas de hoje.",
         location = "Casa + beira-rio",
         durationLabel = "~60 min"
     )
@@ -157,10 +157,10 @@ object PlanData {
             Block.DELOAD -> Quad(2, "8–12", "PSE 6", 60)
         }
         val goal = when (block) {
-            Block.BASE -> "Técnica e constância. Hábito instalado, −1,5 a −2 kg."
-            Block.PROGRESSAO -> "Volume sobe, série extra nos básicos. 5 km sem parar na semana 8."
-            Block.INTENSIDADE -> "Cargas maiores, menos reps nos básicos. Longa de 6–7 km."
-            Block.DELOAD -> "Volume cai 40%, mantém a carga. Teste de 5 km no domingo 21/03."
+            Block.BASE -> "Técnica e constância"
+            Block.PROGRESSAO -> "Mais volume. 5 km na semana 8."
+            Block.INTENSIDADE -> "Carga maior. Longa de 6 a 7 km."
+            Block.DELOAD -> "Volume menor. Teste de 5 km dia 21/03."
         }
         WeekPlan(
             week = week,
@@ -185,8 +185,8 @@ object PlanData {
                         week = week,
                         code = "C",
                         weekdayLabel = "Qui",
-                        title = "Descanso ativo + mobilidade",
-                        focus = "Recuperar para sexta, sem carga",
+                        title = "Descanso ativo",
+                        focus = "Mobilidade, sem carga",
                         warmup = listOf("10 min de caminhada leve"),
                         exercises = listOf(
                             PlannedExercise("prancha", 2, "30 s", "PSE 5", 60),
@@ -194,7 +194,7 @@ object PlanData {
                             PlannedExercise("polichinelo", 2, "40 s", "PSE 5", 60)
                         ),
                         cooldown = listOf("Mobilidade de ombro, quadril e tornozelo (5 min)"),
-                        finisher = "A partir da semana 3, quinta vira o treino C — puxar + braços em casa.",
+                        finisher = "Semana 3: quinta vira Treino C, em casa.",
                         location = "Casa",
                         durationLabel = "~25 min"
                     )
@@ -240,12 +240,12 @@ object PlanData {
             week = week,
             code = code,
             weekdayLabel = weekday,
-            title = "Treino $code — $focus",
+            title = "Treino $code · $focus",
             focus = focus,
             warmup = listOf(
                 "5 min de esteira ou caminhada rápida",
-                "Mobilidade de ombros e quadril (10 repetições cada)",
-                "1 série leve do primeiro exercício (metade da carga habitual)"
+                "Mobilidade de ombros e quadril",
+                "1 série leve do primeiro exercício"
             ),
             exercises = exercises,
             cooldown = listOf(
@@ -254,7 +254,7 @@ object PlanData {
             ),
             finisher = when {
                 block == Block.DELOAD -> null
-                isFullBody -> "Finalizador na esteira: 8–10 min alternando 1 min rápido e 1 min leve."
+                isFullBody -> "Esteira: 8 a 10 min, 1 min rápido e 1 min leve."
                 else -> null
             },
             location = location,
@@ -288,11 +288,11 @@ object PlanData {
             5 -> Triple(30, "Contínua, ritmo de conversa", "≈ 3,5–4 km")
             6 -> Triple(34, "Contínua, ritmo de conversa", "≈ 4–4,5 km")
             7 -> Triple(38, "Contínua, ritmo de conversa", "≈ 4,5–5 km")
-            8 -> Triple(40, "Contínua — teste dos 5 km", "5 km sem parar")
+            8 -> Triple(40, "Contínua · teste dos 5 km", "5 km sem parar")
             9 -> Triple(42, "Contínua, ritmo de conversa", "≈ 5,5 km")
             10 -> Triple(46, "Contínua, ritmo de conversa", "≈ 6 km")
             11 -> Triple(50, "Contínua, ritmo de conversa", "6–7 km, a mais longa do ciclo")
-            else -> Triple(40, "Contínua — teste final de 5 km", "5 km na beira-rio, domingo 21/03")
+            else -> Triple(40, "Contínua · teste final de 5 km", "5 km na beira-rio")
         }
         return listOf(
             RunSession(
@@ -304,7 +304,7 @@ object PlanData {
                 week = w, weekdayLabel = "Dom", title = "Corrida longa",
                 location = "Beira-rio · fim da tarde", minutes = sun.first,
                 distanceLabel = sun.third, structure = sun.second,
-                note = "Manhã é Data Science; corrida no fim da tarde, ritmo de conversa."
+                note = "Fim da tarde. Ritmo de conversa."
             )
         )
     }

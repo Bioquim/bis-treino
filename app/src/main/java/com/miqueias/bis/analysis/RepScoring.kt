@@ -172,7 +172,7 @@ fun analyzeVideoFrames(
         averageDescentSeconds = null,
         maxExtensionDegrees = null,
         maxTrunkLeanDegrees = null,
-        verdict = "Análise inconclusiva",
+        verdict = "Inconclusiva",
         strengths = emptyList(),
         corrections = emptyList(),
         inconclusive = true,
@@ -182,13 +182,12 @@ fun analyzeVideoFrames(
     )
 
     if (frames.size < 10) {
-        return inconclusive("Vídeo muito curto: só ${frames.size} quadros analisados. Grave pelo menos 5 segundos com o corpo inteiro visível.")
+        return inconclusive("Vídeo muito curto. Grave pelo menos 5 s.")
     }
     val framesWithPose = frames.count { it.points.any { p -> p != null } }
     if (framesWithPose < frames.size * 0.3) {
         return inconclusive(
-            "Corpo detetado em apenas $framesWithPose de ${frames.size} quadros. " +
-                "Filme de lado, com o corpo inteiro no quadro, boa luz e a câmara parada.",
+            "Corpo pouco visível. Filme de lado, com boa luz.",
             withPose = framesWithPose
         )
     }
@@ -199,8 +198,7 @@ fun analyzeVideoFrames(
     }
     if (edgeFrames > framesWithPose * 0.5) {
         return inconclusive(
-            "Corpo cortado no enquadramento em grande parte do vídeo. " +
-                "Afaste a câmara até caber o corpo inteiro, da cabeça aos pés.",
+            "Corpo cortado no vídeo. Afaste a câmera.",
             withPose = framesWithPose
         )
     }
@@ -317,9 +315,7 @@ fun analyzeVideoFrames(
 
     if (windows.isEmpty()) {
         return inconclusive(
-            "Nenhuma repetição completa detetada. " +
-                "Confira se o exercício é ${exercise.displayName}, se o corpo inteiro está visível " +
-                "e se o vídeo tem pelo menos uma repetição completa, do início ao fim do movimento.",
+            "Nenhuma repetição completa. Confira o exercício e o enquadramento.",
             withPose = framesWithPose
         )
     }
@@ -403,18 +399,18 @@ fun analyzeVideoFrames(
 
     // O que estava certo: critérios que passaram na média das repetições.
     val strengths = mutableListOf<String>()
-    if (avgDescent != null && avgDescent >= 1.0) strengths.add("Descida controlada (média de %.1f s)".format(avgDescent))
-    if (maxExtension >= 170.0) strengths.add("Extensão completa no topo (até %.0f°)".format(maxExtension))
-    if (maxLean <= 15.0) strengths.add("Tronco estável durante o movimento")
+    if (avgDescent != null && avgDescent >= 1.0) strengths.add("Descida controlada")
+    if (maxExtension >= 170.0) strengths.add("Extensão completa no topo")
+    if (maxLean <= 15.0) strengths.add("Tronco estável")
     val avgAsym = windows.map { it.maxAsymmetry }.average()
-    if (avgAsym <= 10.0) strengths.add("Os dois lados movem-se juntos")
+    if (avgAsym <= 10.0) strengths.add("Lados juntos")
     if (reps.size >= 3) {
         val durations = windows.map { (it.descentSeconds ?: it.ascentSeconds) + it.ascentSeconds }
         val mean = durations.average()
         val std = sqrt(durations.map { (it - mean) * (it - mean) }.average())
-        if (mean > 0 && std / mean < 0.2) strengths.add("Ritmo repetível entre as repetições")
+        if (mean > 0 && std / mean < 0.2) strengths.add("Ritmo constante")
     }
-    if (strengths.isEmpty()) strengths.add("Repetições completas detetadas do início ao fim")
+    if (strengths.isEmpty()) strengths.add("Repetições completas")
 
     // Correções priorizadas: ordena os problemas pelo total de pontos perdidos.
     val penaltyTotals = mutableMapOf<String, Int>()
@@ -436,10 +432,10 @@ fun analyzeVideoFrames(
         }
     }
     val correctionText = mapOf(
-        "descida" to "Desça mais devagar: conte \"um, dois\" na descida, sem deixar o peso cair.",
-        "extensao" to "Estenda totalmente o $extensionLabel no topo de cada repetição, sem pressa no fim.",
-        "tronco" to "Mantenha o tronco firme: peito aberto, abdómen contraído, sem inclinar para a frente.",
-        "assimetria" to "Mova os dois lados ao mesmo tempo; se um lado atrasa, baixe um pouco a carga."
+        "descida" to "Desça mais devagar.",
+        "extensao" to "Estenda o $extensionLabel no topo.",
+        "tronco" to "Tronco firme, sem inclinar.",
+        "assimetria" to "Mova os dois lados juntos."
     )
     val corrections = penaltyTotals.entries
         .sortedByDescending { it.value }
@@ -447,9 +443,9 @@ fun analyzeVideoFrames(
         .mapNotNull { correctionText[it.key] }
 
     val verdict = when {
-        averageScore >= 80 && !hasGrave -> "Técnica sólida e repetível"
-        averageScore >= 65 -> "Boa base, com ajustes a fazer"
-        else -> "Precisa de ajustes antes de subir a carga"
+        averageScore >= 80 && !hasGrave -> "Técnica boa"
+        averageScore >= 65 -> "Boa base"
+        else -> "Ajustar antes de subir a carga"
     }
 
     return VideoAnalysisResult(
