@@ -280,7 +280,7 @@ private fun WeekDot(dot: DayDot, size: Int) {
 
 @Composable
 private fun StreakContent(data: WidgetData, wide: Boolean) {
-    val flameSize = if (wide) 56 else 44
+    val plateSize = if (wide) 56 else 44
     if (wide) {
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
@@ -289,14 +289,14 @@ private fun StreakContent(data: WidgetData, wide: Boolean) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     modifier = GlanceModifier
-                        .width(flameSize.dp)
-                        .height(flameSize.dp)
-                        .cornerRadius((flameSize / 2).dp)
+                        .width(plateSize.dp)
+                        .height(plateSize.dp)
+                        .cornerRadius((plateSize / 2).dp)
                         .background(WidgetRedSolid),
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
-                        provider = ImageProvider(R.drawable.ic_flame),
+                        provider = ImageProvider(R.drawable.ic_anilha_plate),
                         contentDescription = "Sequência",
                         modifier = GlanceModifier.width(32.dp).height(32.dp)
                     )
@@ -340,14 +340,14 @@ private fun StreakContent(data: WidgetData, wide: Boolean) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = GlanceModifier
-                        .width(flameSize.dp)
-                        .height(flameSize.dp)
-                        .cornerRadius((flameSize / 2).dp)
+                        .width(plateSize.dp)
+                        .height(plateSize.dp)
+                        .cornerRadius((plateSize / 2).dp)
                         .background(WidgetRedSolid),
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
-                        provider = ImageProvider(R.drawable.ic_flame),
+                        provider = ImageProvider(R.drawable.ic_anilha_plate),
                         contentDescription = "Sequência",
                         modifier = GlanceModifier.width(26.dp).height(26.dp)
                     )
