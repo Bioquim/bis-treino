@@ -1,11 +1,13 @@
 package com.miqueias.bis.widgets
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.LocalContext
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.appwidget.action.actionStartActivity
@@ -96,7 +98,8 @@ private fun WidgetShell(route: String, content: @Composable () -> Unit) {
             .background(WidgetBg)
             .cornerRadius(16.dp)
             .clickable(
-                actionStartActivity<MainActivity>(
+                actionStartActivity(
+                    Intent(LocalContext.current, MainActivity::class.java),
                     actionParametersOf(AnilhaWidgets.RouteKey to route)
                 )
             )

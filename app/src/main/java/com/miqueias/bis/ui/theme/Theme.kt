@@ -40,7 +40,6 @@ private val LightColors = lightColorScheme(
     outline = Color(0xFFD8CFCF),
     outlineVariant = Color(0xFFE8E0E0)
 )
-)
 
 private val DarkColors = darkColorScheme(
     primary = Color(0xFFFF6B61),
@@ -63,7 +62,6 @@ private val DarkColors = darkColorScheme(
     onSurfaceVariant = Color(0xFFC9C0C2),
     outline = Color(0xFF4A4448),
     outlineVariant = Color(0xFF332E31)
-)
 )
 
 private val BisTypography = Typography(
