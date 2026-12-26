@@ -40,15 +40,23 @@ fun SettingsContent(vm: MainViewModel) {
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BisCard(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Health Connect", style = MaterialTheme.typography.titleMedium)
                 Text("Status: " + if (available) "disponível neste celular" else "não disponível / Health Connect não instalado")
                 Text("Permissões: " + if (permsOk) "concedidas" else "pendentes")
                 Text(
-                    "O app pede leitura de frequência cardíaca, passos, sono e peso, " +
-                        "e leitura/escrita de sessões de exercício. Ao concluir um treino, " +
-                        "ele grava a sessão no Health Connect.",
+                    "O Anilha pede leitura de frequência cardíaca, passos, sono, peso e " +
+                        "sessões de exercício, e escrita de sessões e peso. Ao concluir um " +
+                        "treino ou corrida, ele grava a sessão no Health Connect; o peso " +
+                        "registrado aqui também volta para lá.",
                     style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    "O plano Premium do Google Health não libera API nem escores para " +
+                        "terceiros: a ponte oficial é o Health Connect. Frequência em tempo " +
+                        "real e escores Premium não aparecem aqui.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Button(
                     onClick = { permissionLauncher.launch(vm.health.permissions) },
@@ -58,14 +66,14 @@ fun SettingsContent(vm: MainViewModel) {
             }
         }
         BisCard(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Como ligar Samsung Health → Health Connect", style = MaterialTheme.typography.titleMedium)
-                Text("1. No celular, abra o Samsung Health → Configurações → Health Connect → ative a partilha de dados.")
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Como ligar o relógio → Health Connect", style = MaterialTheme.typography.titleMedium)
+                Text("1. Samsung Health → Configurações → Health Connect → ative a partilha de dados. No Google Health, ative a sincronização com o Health Connect nas configurações do app.")
                 Text("2. No Galaxy Watch 6, confirme que o Samsung Health está sincronizando com o celular.")
-                Text("3. Neste app, toque em “Conceder permissões do Health Connect” e aceite frequência cardíaca, passos, sono, peso e exercício.")
+                Text("3. Neste app, toque em “Conceder permissões do Health Connect” e aceite frequência cardíaca, passos, sono, peso e exercício (leitura e escrita).")
                 Text("4. Aguarde alguns minutos e volte em Progresso → “Atualizar dados do relógio”.")
                 Text(
-                    "Não há SDK público do Samsung Health para escrita: por isso o sync usa o Health Connect como ponte. Se não houver dados, o app mostra “sem dados sincronizados” — ele nunca inventa valores.",
+                    "Se não houver dados, o app mostra “sem dados sincronizados” — ele nunca inventa valores.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -75,11 +83,11 @@ fun SettingsContent(vm: MainViewModel) {
             }
         }
         BisCard(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Plano", style = MaterialTheme.typography.titleMedium)
-                Text("Semana atual: ${vm.currentWeek()} de 12. Início guardado no app.")
-                Text("Sábado não tem treino (dia de guarda). Domingo 9h–11h é Data Science.")
-                OutlinedButton(onClick = { vm.resetPlan() }) { Text("Reiniciar as 12 semanas a partir de hoje") }
+                Text("Semana atual: ${vm.currentWeek()} de 12. Ciclo de 28/12/2026 a 21/03/2027, inaugural em 27/12.")
+                Text("Sábado não tem treino. Domingo de manhã é Data Science; a corrida longa é no fim da tarde, na beira-rio.")
+                OutlinedButton(onClick = { vm.resetPlan() }) { Text("Voltar ao início do ciclo (28/12/2026)") }
             }
         }
         Text(

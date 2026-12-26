@@ -16,7 +16,7 @@ import java.time.LocalDate
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "bis_prefs")
 
 class Prefs(private val context: Context) {
-    private val startKey = longPreferencesKey("plan_start_epoch_day")
+    private val startKey = longPreferencesKey("anilha_cycle_start_epoch_day")
     private val themeKey = stringPreferencesKey("theme_mode")
     private val weekOffsetKey = intPreferencesKey("week_offset")
 
@@ -36,24 +36,24 @@ class Prefs(private val context: Context) {
         context.dataStore.edit { it[weekOffsetKey] = offset }
     }
 
+    /**
+     * Início do ciclo Anilha: fixo em 28/12/2026 (segunda), com sessão
+     * inaugural em 27/12. O histórico do BiS fica intacto no banco.
+     */
     suspend fun ensurePlanStart(): LocalDate {
+        val start = AnilhaCycle.startDate
         val existing = context.dataStore.data.first()[startKey]
-        if (existing != null) return LocalDate.ofEpochDay(existing)
-        val today = LocalDate.now()
-        // Semana 1 começa na segunda-feira da semana atual (ou hoje, se for seg/ter/qui/sex).
-        val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
-        context.dataStore.edit { it[startKey] = monday.toEpochDay() }
-        return monday
+        if (existing != start.toEpochDay()) {
+            context.dataStore.edit { it[startKey] = start.toEpochDay() }
+        }
+        return start
     }
 
     suspend fun resetPlanStart() {
-        val monday = LocalDate.now().minusDays((LocalDate.now().dayOfWeek.value - 1).toLong())
-        context.dataStore.edit { it[startKey] = monday.toEpochDay() }
+        context.dataStore.edit { it[startKey] = AnilhaCycle.startDate.toEpochDay() }
     }
 
-    /** Semana atual do plano (1–12) a partir da data de início; fora do período, limita a 1–12. */
-    fun currentWeek(start: LocalDate, today: LocalDate = LocalDate.now()): Int {
-        val weeks = java.time.temporal.ChronoUnit.WEEKS.between(start, today).toInt() + 1
-        return weeks.coerceIn(1, 12)
-    }
+    /** Semana atual do ciclo (1–12); antes do início mostra a semana 1. */
+    fun currentWeek(start: LocalDate, today: LocalDate = LocalDate.now()): Int =
+        AnilhaCycle.weekOf(today)
 }

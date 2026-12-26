@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BiS - Treino em Casa</string>
+    <string name="app_name">Anilha</string>
+    <string name="widget_hoje">Anilha · Treino de hoje</string>
+    <string name="widget_sequencia">Anilha · Sequência</string>
+    <string name="widget_peso">Anilha · Peso e meta</string>
+    <string name="widget_corrida">Anilha · Próxima corrida</string>
 </resources>

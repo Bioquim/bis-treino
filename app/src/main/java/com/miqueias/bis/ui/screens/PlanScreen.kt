@@ -62,7 +62,7 @@ fun PlanScreen(vm: MainViewModel) {
         item {
             Text("Plano", style = MaterialTheme.typography.headlineLarge)
             Text(
-                "Periodização de 12 semanas, treinos A, B, C e D",
+                "12 semanas · 28/12/2026 a 21/03/2027 · força A/B/C/D + corrida terça e domingo · sábado fora",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -73,7 +73,7 @@ fun PlanScreen(vm: MainViewModel) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(20.dp),
+                        .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -121,7 +121,7 @@ fun PlanScreen(vm: MainViewModel) {
         // Aparência.
         item {
             BisCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Aparência", style = MaterialTheme.typography.titleMedium)
                     SegmentedControl(
                         options = listOf(
@@ -166,7 +166,7 @@ fun PlanScreen(vm: MainViewModel) {
                 border = if (isCurrent) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
-                Column(modifier = Modifier.padding(20.dp)) {
+                Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             "%02d".format(weekPlan.week),
@@ -197,9 +197,21 @@ fun PlanScreen(vm: MainViewModel) {
                     }
                     if (expanded) {
                         Spacer(modifier = Modifier.height(12.dp))
+                        com.miqueias.bis.data.PlanData.runSessions(weekPlan.week).forEach { run ->
+                            Text(
+                                "${run.weekdayLabel} · ${run.title}: ${run.minutes} min — ${run.structure}",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(
+                                "${run.location} · ${run.distanceLabel}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
                         weekPlan.days.forEach { day ->
                             Text(
-                                "${day.weekdayLabel} · Treino ${day.code}: ${day.focus}",
+                                "${day.weekdayLabel} · Treino ${day.code}: ${day.focus} (${day.location})",
                                 style = MaterialTheme.typography.bodyMedium
                             )
                             Text(

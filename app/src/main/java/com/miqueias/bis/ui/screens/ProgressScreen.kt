@@ -55,6 +55,7 @@ fun ProgressScreen(vm: MainViewModel) {
     val workouts by vm.workouts.collectAsState()
     val allSets by vm.allSets.collectAsState()
     val snapshot by vm.healthSnapshot.collectAsState()
+    val runs by vm.runs.collectAsState()
     val currentWeek = vm.currentWeek()
     var tab by remember { mutableStateOf(ProgressTab.RESUMO) }
     var weight by remember { mutableStateOf("") }
@@ -113,15 +114,19 @@ fun ProgressScreen(vm: MainViewModel) {
                         MetricCard(
                             icon = Icons.Filled.FitnessCenter,
                             iconTint = MaterialTheme.colorScheme.primary,
-                            value = "$count",
-                            label = "treinos",
+                            value = "${count + runs.size}",
+                            label = "sessões no ciclo" + (vm.adherencePercent(count + runs.size)
+                                ?.let { " · $it%" } ?: ""),
                             modifier = Modifier.weight(1f)
                         )
                         MetricCard(
                             icon = Icons.Filled.LocalFireDepartment,
                             iconTint = Color(0xFF2E7D32),
-                            value = "${thisWeekWorkouts.size}",
-                            label = "nesta semana",
+                            value = "${runs.size}",
+                            label = "corridas · %.1f km".format(
+                                java.util.Locale("pt", "BR"),
+                                runs.sumOf { it.distanceKm ?: 0.0 }
+                            ),
                             modifier = Modifier.weight(1f)
                         )
                         MetricCard(
@@ -153,8 +158,8 @@ fun ProgressScreen(vm: MainViewModel) {
                 }
                 item {
                     BisCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("Registrar peso e cintura", style = MaterialTheme.typography.titleMedium)
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("Registrar peso e cintura · meta 79–81 kg", style = MaterialTheme.typography.titleMedium)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedTextField(
                                     value = weight, onValueChange = { weight = it },
@@ -178,7 +183,8 @@ fun ProgressScreen(vm: MainViewModel) {
                             }) { Text("Salvar medida") }
                             if (saved) Text("Medida salva.")
                             Text(
-                                "Meça sempre no mesmo horário e nas mesmas condições (ex.: de manhã, em jejum).",
+                                "Meça sempre no mesmo horário e nas mesmas condições (ex.: de manhã, em jejum). " +
+                                    "O peso registrado também é gravado no Health Connect.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -187,7 +193,7 @@ fun ProgressScreen(vm: MainViewModel) {
                 }
                 item {
                     BisCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(20.dp)) {
+                        Column(modifier = Modifier.padding(16.dp)) {
                             Text("Peso ao longo do tempo", style = MaterialTheme.typography.titleMedium)
                             Spacer(modifier = Modifier.height(8.dp))
                             if (measures.filter { it.weightKg != null }.isEmpty()) {
@@ -226,7 +232,7 @@ fun ProgressScreen(vm: MainViewModel) {
                 }
                 item {
                     BisCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Dados do relógio (Health Connect)", style = MaterialTheme.typography.titleMedium)
                             if (snapshot == null) {
                                 Text(
@@ -239,6 +245,10 @@ fun ProgressScreen(vm: MainViewModel) {
                                 Text("Sono da última noite: " + (snapshot?.sleepLastNightMinutes?.let { "$it min" } ?: "sem dados sincronizados"))
                                 Text("Peso mais recente no Health Connect: " + (snapshot?.latestWeightKg?.let { "$it kg" } ?: "sem dados sincronizados"))
                                 Text("FC média hoje: " + (snapshot?.avgHeartRateBpm?.let { "$it bpm" } ?: "sem dados sincronizados"))
+                                Text("Sessões de exercício (7 dias): " + (snapshot?.exerciseSessionsLast7Days?.toString() ?: "sem dados sincronizados"))
+                                snapshot?.latestExerciseTitle?.let {
+                                    Text("Última sessão no Health Connect: $it")
+                                }
                                 Text(
                                     "Estes números são informativos e não diagnosticam nada. Se um valor parecer estranho, confira se o relógio estava no pulso e se a sincronização está ativa.",
                                     style = MaterialTheme.typography.bodySmall,
@@ -258,19 +268,44 @@ fun ProgressScreen(vm: MainViewModel) {
                     )
                 }
             } else if (tab == ProgressTab.HISTORICO) {
-                if (workouts.isEmpty()) {
+                if (workouts.isEmpty() && runs.isEmpty()) {
                     item {
                         Text(
-                            "Nenhum treino concluído ainda. Quando terminar o primeiro, ele aparece aqui.",
+                            "Nenhuma sessão concluída ainda. Quando terminar a primeira, ela aparece aqui.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
+                items(runs, key = { "run-${it.id}" }) { run ->
+                    BisCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                SimpleDateFormat("EEEE, dd/MM/yyyy", Locale("pt", "BR"))
+                                    .format(Date(run.dateEpochMs))
+                                    .replaceFirstChar { it.uppercase() },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(run.title, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Semana ${run.week}" +
+                                    (run.durationMin?.let { "  •  $it min" } ?: "") +
+                                    (run.distanceKm?.let {
+                                        "  •  %.2f km".format(Locale("pt", "BR"), it)
+                                    } ?: ""),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            if (run.note.isNotBlank()) {
+                                Text(run.note, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
                 items(workouts, key = { it.id }) { log ->
                     val doneSets = setsByWorkout[log.id].orEmpty().count { it.done }
                     BisCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
                                 SimpleDateFormat("EEEE, dd/MM/yyyy", Locale("pt", "BR"))
                                     .format(Date(log.finishedAtEpochMs))
@@ -309,7 +344,7 @@ fun ProgressScreen(vm: MainViewModel) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(20.dp),
+                                .padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(

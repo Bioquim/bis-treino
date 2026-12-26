@@ -2,10 +2,17 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#E9E7E1"
-        android:pathData="M44,28 h20 v12 h-6 v40 h-8 v-40 h-6 z" />
-    <path android:fillColor="#C9A961"
-        android:pathData="M30,68 h48 v6 h-48 z" />
-    <path android:fillColor="#E9E7E1"
-        android:pathData="M54,28 m-4,0 a4,4 0,1 1,8 0 a4,4 0,1 1,-8 0" />
+    <!-- disco da anilha -->
+    <path android:fillColor="#111114"
+        android:pathData="M54,18 m-36,0 a36,36 0 1,1 72,0 a36,36 0 1,1 -72,0" />
+    <!-- anel interno -->
+    <path android:fillColor="#232329"
+        android:pathData="M54,38 m-16,0 a16,16 0 1,1 32,0 a16,16 0 1,1 -32,0" />
+    <!-- furo central vermelho -->
+    <path android:fillColor="#E6212A"
+        android:pathData="M54,45 m-9,0 a9,9 0 1,1 18,0 a9,9 0 1,1 -18,0" />
+    <!-- arco branco -->
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4.5"
+        android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M54,21.5 A32.5,32.5 0 1,1 21.5,54" />
 </vector>

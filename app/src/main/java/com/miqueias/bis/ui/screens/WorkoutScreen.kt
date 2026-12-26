@@ -46,7 +46,7 @@ fun WorkoutScreen(vm: MainViewModel, dayId: String, onFinished: () -> Unit) {
     var note by remember { mutableStateOf("") }
     var finished by remember { mutableStateOf(false) }
 
-    val day = vm.plan.flatMap { it.days }.firstOrNull { it.id == dayId }
+    val day = com.miqueias.bis.data.PlanData.workoutById(dayId)
     if (day == null) {
         Text("Treino não encontrado.", modifier = Modifier.padding(16.dp))
         return
@@ -61,7 +61,7 @@ fun WorkoutScreen(vm: MainViewModel, dayId: String, onFinished: () -> Unit) {
             Spacer(modifier = Modifier.height(16.dp))
             Text("Treino concluído!", style = MaterialTheme.typography.headlineLarge)
             Text(syncMessage, style = MaterialTheme.typography.bodyMedium)
-            Button(onClick = onFinished, modifier = Modifier.fillMaxWidth()) { Text("Voltar para Início") }
+            Button(onClick = onFinished, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Voltar para Hoje") }
         }
         return
     }
@@ -74,10 +74,20 @@ fun WorkoutScreen(vm: MainViewModel, dayId: String, onFinished: () -> Unit) {
         item {
             Text(day.title, style = MaterialTheme.typography.headlineMedium)
             Text(
-                "Anote a carga real do halter em cada série. Não há carga prescrita: use o que você já consegue fazer com boa técnica e PSE no alvo.",
+                "${day.location} · ${day.durationLabel}. Anote a carga real em cada série. " +
+                    "Progressão dupla: bateu o topo da faixa em todas as séries, " +
+                    "sobe a carga 2,5–5% na próxima vez.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+        item {
+            BisCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Aquecimento", style = MaterialTheme.typography.titleMedium)
+                    day.warmup.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
+                }
+            }
         }
         items(day.exercises, key = { it.exerciseId }) { planned ->
             val def = vm.exerciseDef(planned.exerciseId)
@@ -98,7 +108,7 @@ fun WorkoutScreen(vm: MainViewModel, dayId: String, onFinished: () -> Unit) {
                 }
             }
             BisCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(def.name, style = MaterialTheme.typography.titleMedium)
                     Text(
                         "Planejado: ${planned.sets} séries • ${planned.reps} reps • ${planned.rpe} • descanso ${planned.restSeconds}s",
@@ -106,6 +116,17 @@ fun WorkoutScreen(vm: MainViewModel, dayId: String, onFinished: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text("Dica: ${def.tip}", style = MaterialTheme.typography.bodySmall)
+                    vm.lastSetFor(planned.exerciseId)?.let { last ->
+                        Text(
+                            "Última vez: ${last.weightKg} kg × ${last.repsDone ?: "—"} reps. " +
+                                "Se bateu o topo da faixa, tente +2,5–5% hoje.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    if (planned.note.isNotBlank()) {
+                        Text(planned.note, style = MaterialTheme.typography.bodySmall)
+                    }
                     OutlinedButton(
                         onClick = {
                             when {
@@ -121,7 +142,7 @@ fun WorkoutScreen(vm: MainViewModel, dayId: String, onFinished: () -> Unit) {
                                 else -> running = true
                             }
                         },
-                        shape = RoundedCornerShape(20.dp)
+                        shape = RoundedCornerShape(12.dp)
                     ) {
                         Icon(Icons.Filled.Timer, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
@@ -178,21 +199,33 @@ fun WorkoutScreen(vm: MainViewModel, dayId: String, onFinished: () -> Unit) {
             }
         }
         item {
+            BisCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Volta à calma", style = MaterialTheme.typography.titleMedium)
+                    day.cooldown.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
+                    day.finisher?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
+        item {
             OutlinedTextField(
                 value = note,
                 onValueChange = { note = it; vm.updateSessionNote(it) },
                 label = { Text("Anotação da sessão (como você se sentiu, sono, dor, etc.)") },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp)
+                shape = RoundedCornerShape(12.dp)
             )
             Spacer(modifier = Modifier.height(8.dp))
             Button(
                 onClick = { vm.finishWorkout { finished = true } },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().height(48.dp)
             ) { Text("Concluir treino e gravar no Health Connect") }
             OutlinedButton(
                 onClick = { vm.cancelWorkout(); onFinished() },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().height(48.dp)
             ) { Text("Cancelar (não salvar)") }
             Text(
                 "Ao concluir, o app salva o treino no celular e tenta gravar a sessão no Health Connect.",

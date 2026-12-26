@@ -130,7 +130,7 @@ fun VideoAnalysisScreen(vm: MainViewModel) {
 
         item {
             BisCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("1 · Escolha o exercício", style = MaterialTheme.typography.titleMedium)
                     SegmentedControl(
                         options = AnalyzedExercise.entries.map { SegmentedOption(it.displayName) },
@@ -155,7 +155,7 @@ fun VideoAnalysisScreen(vm: MainViewModel) {
 
         item {
             BisCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("2 · Como gravar", style = MaterialTheme.typography.titleMedium)
                     Text(
                         "• Filme de lado, com o corpo inteiro no quadro, da cabeça aos pés\n" +
@@ -170,7 +170,7 @@ fun VideoAnalysisScreen(vm: MainViewModel) {
 
         item {
             BisCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("3 · Escolha o vídeo", style = MaterialTheme.typography.titleMedium)
                     OutlinedButton(
                         onClick = { pickVideo.launch("video/*") },
@@ -242,7 +242,7 @@ fun VideoAnalysisScreen(vm: MainViewModel) {
 @Composable
 private fun AnalysisReportCard(report: VideoAnalysisResult) {
     BisCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Relatório — ${report.exerciseName}", style = MaterialTheme.typography.titleMedium)
             if (report.inconclusive) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -348,7 +348,7 @@ private fun AnalysisReportCard(report: VideoAnalysisResult) {
 private fun HistoryItem(analysis: VideoAnalysisEntity, onDelete: () -> Unit) {
     BisCard(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(20.dp),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -15,54 +15,55 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Design BiS — fundo claro quente, cards brancos arredondados e vermelho
- * como cor de destaque (o mesmo vermelho do design-alvo enviado pelo usuário).
- * O tema escuro é a versão escura do mesmo design.
+ * Design Anilha — Material 3 na identidade do ícone: vermelho, preto e branco.
+ * Espaçamento na escala 4/8 do guia de design; margem lateral de 16 dp.
  */
 private val LightColors = lightColorScheme(
-    primary = Color(0xFFBE3A2B),
+    primary = Color(0xFFD81E26),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFFADCD7),
-    onPrimaryContainer = Color(0xFF7A1F16),
-    secondary = Color(0xFF8C6D2F),
+    primaryContainer = Color(0xFFFFDAD6),
+    onPrimaryContainer = Color(0xFF5F0005),
+    secondary = Color(0xFF111114),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFF3E3C0),
-    onSecondaryContainer = Color(0xFF4A3608),
-    tertiary = Color(0xFF0F4C5C),
+    secondaryContainer = Color(0xFFE4E1E6),
+    onSecondaryContainer = Color(0xFF111114),
+    tertiary = Color(0xFF5B5B66),
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFD5EDEA),
-    onTertiaryContainer = Color(0xFF0B3B47),
-    background = Color(0xFFF5F1EC),
-    onBackground = Color(0xFF1D1B19),
+    tertiaryContainer = Color(0xFFE4E1E6),
+    onTertiaryContainer = Color(0xFF111114),
+    background = Color(0xFFFAF7F7),
+    onBackground = Color(0xFF111114),
     surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF1D1B19),
-    surfaceVariant = Color(0xFFEFE8DF),
-    onSurfaceVariant = Color(0xFF6E675F),
-    outline = Color(0xFFD8CFC4),
-    outlineVariant = Color(0xFFE8E0D6)
+    onSurface = Color(0xFF111114),
+    surfaceVariant = Color(0xFFF0EBEB),
+    onSurfaceVariant = Color(0xFF5B5457),
+    outline = Color(0xFFD8CFCF),
+    outlineVariant = Color(0xFFE8E0E0)
+)
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFFE0654F),
-    onPrimary = Color(0xFF3A0E08),
-    primaryContainer = Color(0xFF5A241C),
-    onPrimaryContainer = Color(0xFFFADCD7),
-    secondary = Color(0xFFC9A961),
-    onSecondary = Color(0xFF241A05),
-    secondaryContainer = Color(0xFF3D3118),
-    onSecondaryContainer = Color(0xFFF3E3C0),
-    tertiary = Color(0xFF7FB3C0),
-    onTertiary = Color(0xFF0B2E38),
-    tertiaryContainer = Color(0xFF1E3A40),
-    onTertiaryContainer = Color(0xFFD5EDEA),
-    background = Color(0xFF17120F),
-    onBackground = Color(0xFFF5EFE9),
-    surface = Color(0xFF241C18),
-    onSurface = Color(0xFFF5EFE9),
-    surfaceVariant = Color(0xFF33291F),
-    onSurfaceVariant = Color(0xFFB8A99B),
-    outline = Color(0xFF57493C),
-    outlineVariant = Color(0xFF3A2F26)
+    primary = Color(0xFFFF6B61),
+    onPrimary = Color(0xFF5F0005),
+    primaryContainer = Color(0xFF8C1116),
+    onPrimaryContainer = Color(0xFFFFDAD6),
+    secondary = Color(0xFFFFFFFF),
+    onSecondary = Color(0xFF111114),
+    secondaryContainer = Color(0xFF2B2B30),
+    onSecondaryContainer = Color(0xFFFFFFFF),
+    tertiary = Color(0xFFC9C4CC),
+    onTertiary = Color(0xFF111114),
+    tertiaryContainer = Color(0xFF2B2B30),
+    onTertiaryContainer = Color(0xFFFFFFFF),
+    background = Color(0xFF0D0D0F),
+    onBackground = Color(0xFFF7F2F2),
+    surface = Color(0xFF17171A),
+    onSurface = Color(0xFFF7F2F2),
+    surfaceVariant = Color(0xFF232328),
+    onSurfaceVariant = Color(0xFFC9C0C2),
+    outline = Color(0xFF4A4448),
+    outlineVariant = Color(0xFF332E31)
+)
 )
 
 private val BisTypography = Typography(
@@ -82,21 +83,21 @@ private val BisTypography = Typography(
 private val BisShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(24.dp)
 )
 
 /** Gradiente vermelho do card do próximo treino (igual nos dois temas). */
-val HeroGradientTop = Color(0xFFC0392B)
-val HeroGradientBottom = Color(0xFF7A1F16)
+val HeroGradientTop = Color(0xFFE6212A)
+val HeroGradientBottom = Color(0xFF111114)
 
 /**
  * themeMode: "sistema" (padrão), "claro" ou "escuro" — salvo nas preferências
  * do app e trocado na tela Plano (seção Aparência).
  */
 @Composable
-fun BiSTheme(themeMode: String = "sistema", content: @Composable () -> Unit) {
+fun AnilhaTheme(themeMode: String = "sistema", content: @Composable () -> Unit) {
     val darkTheme = when (themeMode) {
         "claro" -> false
         "escuro" -> true

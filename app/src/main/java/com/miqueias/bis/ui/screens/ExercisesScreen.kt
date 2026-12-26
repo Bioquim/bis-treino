@@ -34,7 +34,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.miqueias.bis.data.AnilhaCycle
 import com.miqueias.bis.data.ExerciseCatalog
+import com.miqueias.bis.ui.components.BisCard
+import androidx.compose.material3.Button
+import java.time.LocalDate
 import com.miqueias.bis.model.ExerciseDef
 import com.miqueias.bis.ui.MainViewModel
 import com.miqueias.bis.ui.components.MuscleDot
@@ -46,7 +50,7 @@ private val MuscleGroups = listOf(
 )
 
 @Composable
-fun ExercisesScreen(vm: MainViewModel) {
+fun ExercisesScreen(vm: MainViewModel, onStartWorkout: (String) -> Unit = {}) {
     var query by remember { mutableStateOf("") }
     var selectedGroup by remember { mutableStateOf("Todos") }
     var expandedId by remember { mutableStateOf<String?>(null) }
@@ -70,12 +74,43 @@ fun ExercisesScreen(vm: MainViewModel) {
     ) {
         item { Spacer(modifier = Modifier.height(8.dp)) }
         item {
-            Text("Exercícios", style = MaterialTheme.typography.headlineLarge)
+            Text("Treino", style = MaterialTheme.typography.headlineLarge)
             Text(
-                "${all.size} movimentos com halteres e banco",
+                "Força da semana ${AnilhaCycle.weekOf(LocalDate.now())} · academia e casa · " +
+                    "${all.size} exercícios no catálogo",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+        // Sessões de força da semana atual, com um toque para começar.
+        items(
+            vm.plan.first { it.week == AnilhaCycle.weekOf(LocalDate.now()) }.days,
+            key = { it.id }
+        ) { day ->
+            BisCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        "${day.weekdayLabel} · ${day.title}",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        "${day.location} · ${day.durationLabel} · " +
+                            day.exercises.joinToString(", ") { vm.exerciseDef(it.exerciseId).name },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(
+                        onClick = { onStartWorkout(day.id) },
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    ) { Text("Começar treino ${day.code}") }
+                }
+            }
+        }
+        item {
+            Text("Catálogo de exercícios", style = MaterialTheme.typography.titleMedium)
         }
         item {
             OutlinedTextField(
@@ -86,7 +121,7 @@ fun ExercisesScreen(vm: MainViewModel) {
                     Icon(Icons.Filled.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surface,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -103,13 +138,13 @@ fun ExercisesScreen(vm: MainViewModel) {
                     val dotColor = if (group == "Todos") MaterialTheme.colorScheme.primary
                     else muscleStyle(group).tint
                     Surface(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = if (selected) MaterialTheme.colorScheme.primaryContainer
                         else MaterialTheme.colorScheme.surface,
                         modifier = Modifier.clickable { selectedGroup = group }
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             MuscleDot(dotColor)

@@ -81,6 +81,30 @@ data class VideoAnalysisEntity(
         get() = correctionsCsv.split(";").map { it.trim() }.filter { it.isNotEmpty() }
 }
 
+/** Corrida registrada (esteira, beira-rio ou inaugural). */
+@Entity(tableName = "run_logs")
+data class RunLogEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val dateEpochMs: Long,
+    val week: Int,
+    val kind: String,             // "esteira", "beira-rio" ou "inaugural"
+    val title: String,
+    val durationMin: Int?,
+    val distanceKm: Double?,
+    val note: String = ""
+)
+
+@Dao
+interface RunLogDao {
+    @Insert suspend fun insert(run: RunLogEntity): Long
+    @Query("SELECT * FROM run_logs ORDER BY dateEpochMs DESC")
+    fun all(): Flow<List<RunLogEntity>>
+    @Query("SELECT * FROM run_logs ORDER BY dateEpochMs DESC")
+    suspend fun allSync(): List<RunLogEntity>
+    @Query("DELETE FROM run_logs WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
 @Dao
 interface VideoAnalysisDao {
     @Insert suspend fun insert(analysis: VideoAnalysisEntity): Long
@@ -103,6 +127,10 @@ interface WorkoutLogDao {
 
     @Query("SELECT * FROM set_logs ORDER BY id ASC")
     fun allSets(): Flow<List<SetLogEntity>>
+
+    // Consultas pontuais para os widgets (sem Flow).
+    @Query("SELECT * FROM workout_logs ORDER BY finishedAtEpochMs DESC")
+    suspend fun allWorkoutsSync(): List<WorkoutLogEntity>
 }
 
 @Dao
@@ -110,23 +138,43 @@ interface BodyMeasureDao {
     @Insert suspend fun insert(measure: BodyMeasureEntity)
     @Query("SELECT * FROM body_measures ORDER BY dateEpochMs ASC")
     fun all(): Flow<List<BodyMeasureEntity>>
+    @Query("SELECT * FROM body_measures ORDER BY dateEpochMs ASC")
+    suspend fun allSync(): List<BodyMeasureEntity>
 }
 
 @Database(
-    entities = [WorkoutLogEntity::class, SetLogEntity::class, BodyMeasureEntity::class, VideoAnalysisEntity::class],
-    version = 2,
+    entities = [WorkoutLogEntity::class, SetLogEntity::class, BodyMeasureEntity::class, VideoAnalysisEntity::class, RunLogEntity::class],
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun workoutLogDao(): WorkoutLogDao
     abstract fun bodyMeasureDao(): BodyMeasureDao
     abstract fun videoAnalysisDao(): VideoAnalysisDao
+    abstract fun runLogDao(): RunLogDao
 
     companion object {
         /**
          * Migração 1 → 2: cria só a tabela nova. Os logs de treino, séries e
          * medidas existentes ficam intactos — nunca apagar a base do utilizador.
          */
+        /** Migração 2 → 3 (Anilha): cria só a tabela de corridas. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `run_logs` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`dateEpochMs` INTEGER NOT NULL, " +
+                        "`week` INTEGER NOT NULL, " +
+                        "`kind` TEXT NOT NULL, " +
+                        "`title` TEXT NOT NULL, " +
+                        "`durationMin` INTEGER, " +
+                        "`distanceKm` REAL, " +
+                        "`note` TEXT NOT NULL)"
+                )
+            }
+        }
+
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(

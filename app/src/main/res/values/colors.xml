@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#0F4C5C</color>
+    <color name="ic_launcher_background">#E6212A</color>
+    <color name="anilha_red">#E6212A</color>
+    <color name="anilha_black">#111114</color>
 </resources>

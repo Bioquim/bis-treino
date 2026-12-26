@@ -4,17 +4,20 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.Room
+import com.miqueias.bis.data.AnilhaCycle
 import com.miqueias.bis.data.PlanData
 import com.miqueias.bis.data.Prefs
 import com.miqueias.bis.data.health.HealthConnectManager
 import com.miqueias.bis.analysis.VideoAnalysisResult
 import com.miqueias.bis.data.local.AppDatabase
 import com.miqueias.bis.data.local.BodyMeasureEntity
+import com.miqueias.bis.data.local.RunLogEntity
 import com.miqueias.bis.data.local.SetLogEntity
 import com.miqueias.bis.data.local.VideoAnalysisEntity
 import com.miqueias.bis.data.local.WorkoutLogEntity
 import com.miqueias.bis.model.ExerciseDef
 import com.miqueias.bis.model.WorkoutDay
+import com.miqueias.bis.widgets.AnilhaWidgets
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -45,7 +48,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val health = HealthConnectManager(application)
 
     private val db = Room.databaseBuilder(application, AppDatabase::class.java, "bis.db")
-        .addMigrations(AppDatabase.MIGRATION_1_2)
+        .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3)
         .build()
 
     val plan = PlanData.buildPlan()
@@ -58,6 +61,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val allSets = db.workoutLogDao().allSets()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val videoAnalyses = db.videoAnalysisDao().all()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val runs = db.runLogDao().all()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val themeMode = prefs.themeMode
@@ -114,18 +119,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun todayWorkout(): WorkoutDay? =
-        PlanData.todayWorkout(currentWeek(), LocalDate.now().dayOfWeek.value)
+        AnilhaCycle.sessionFor(LocalDate.now()).workoutDay
 
-    fun nextWorkout(): WorkoutDay? {
-        val week = currentWeek()
-        val today = LocalDate.now().dayOfWeek.value
-        val days = plan.first { it.week == week }.days
-        return days.firstOrNull { codeToIso(it.code) >= today } ?: days.firstOrNull()
+    fun todaySession(): AnilhaCycle.DaySession = AnilhaCycle.sessionFor(LocalDate.now())
+
+    /** Sessões concluídas dentro do ciclo (força + corrida + inaugural). */
+    fun completedInCycle(workoutCount: Int, runCount: Int): Int = workoutCount + runCount
+
+    /** Aderência do ciclo até hoje, em % (meta ≥ 85%). */
+    fun adherencePercent(completed: Int): Int? {
+        val planned = AnilhaCycle.plannedCountUntil(LocalDate.now())
+        if (planned == 0) return null
+        return (completed * 100 / planned).coerceAtMost(100)
     }
 
-    private fun codeToIso(code: String): Int = when (code) {
-        "A" -> 1; "B" -> 2; "C" -> 4; else -> 5
-    }
+    /** Última carga registrada de um exercício, para a sugestão de progressão. */
+    fun lastSetFor(exerciseId: String): SetLogEntity? =
+        allSets.value.filter { it.exerciseId == exerciseId && it.done && it.weightKg != null }
+            .maxByOrNull { it.id }
 
     fun exerciseDef(id: String): ExerciseDef = com.miqueias.bis.data.ExerciseCatalog.byId(id)
 
@@ -197,6 +208,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 "Treino salvo no app. Não foi possível gravar no Health Connect — veja Ajustes."
             }
             _activeWorkout.value = null
+            AnilhaWidgets.refresh(getApplication<Application>())
             onDone(synced)
         }
     }
@@ -239,6 +251,49 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     note = note
                 )
             )
+            if (weightKg != null) health.writeWeight(weightKg)
+            AnilhaWidgets.refresh(getApplication<Application>())
+        }
+    }
+
+    /** Registra uma corrida e tenta gravar a sessão no Health Connect. */
+    fun addRun(
+        kind: String,
+        title: String,
+        durationMin: Int?,
+        distanceKm: Double?,
+        note: String = "",
+        onDone: (Boolean) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            val now = Instant.now()
+            db.runLogDao().insert(
+                RunLogEntity(
+                    dateEpochMs = now.toEpochMilli(),
+                    week = currentWeek(),
+                    kind = kind,
+                    title = title,
+                    durationMin = durationMin,
+                    distanceKm = distanceKm,
+                    note = note
+                )
+            )
+            val minutes = (durationMin ?: 20).coerceAtLeast(1).toLong()
+            val synced = health.writeRunSession(now.minusSeconds(minutes * 60), now, title)
+            _lastSyncMessage.value = if (synced) {
+                "Corrida gravada no Health Connect."
+            } else {
+                "Corrida salva no app. Não foi possível gravar no Health Connect — veja Plano → Ajustes."
+            }
+            AnilhaWidgets.refresh(getApplication<Application>())
+            onDone(synced)
+        }
+    }
+
+    fun deleteRun(id: Long) {
+        viewModelScope.launch {
+            db.runLogDao().delete(id)
+            AnilhaWidgets.refresh(getApplication<Application>())
         }
     }
 

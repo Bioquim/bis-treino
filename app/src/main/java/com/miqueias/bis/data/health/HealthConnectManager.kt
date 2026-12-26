@@ -8,6 +8,7 @@ import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.units.Mass
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import java.time.Instant
@@ -16,11 +17,12 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /**
- * Health Connect — ponte com o Samsung Health / Galaxy Watch 6.
- * Não há SDK público do Samsung Health para escrita: o caminho suportado é
- * Samsung Health → Health Connect → este app. O app nunca inventa dados:
- * quando não há registros sincronizados, devolve null e a UI mostra
- * "sem dados sincronizados" com o passo a passo para ligar.
+ * Health Connect — ponte de saúde do Anilha.
+ * Fontes: Galaxy Watch 6 via Samsung Health e Google Health/Fitbit, quando
+ * sincronizam com o Health Connect. O plano Premium do Google Health não
+ * libera API nem escores para terceiros; a ponte oficial é o Health Connect.
+ * O app nunca inventa dados: sem registros sincronizados, devolve null e a
+ * UI mostra "sem dados sincronizados" com o passo a passo para ligar.
  */
 class HealthConnectManager(private val context: Context) {
 
@@ -30,7 +32,8 @@ class HealthConnectManager(private val context: Context) {
         HealthPermission.getReadPermission(SleepSessionRecord::class),
         HealthPermission.getReadPermission(WeightRecord::class),
         HealthPermission.getReadPermission(ExerciseSessionRecord::class),
-        HealthPermission.getWritePermission(ExerciseSessionRecord::class)
+        HealthPermission.getWritePermission(ExerciseSessionRecord::class),
+        HealthPermission.getWritePermission(WeightRecord::class)
     )
 
     fun isAvailable(): Boolean =
@@ -70,7 +73,49 @@ class HealthConnectManager(private val context: Context) {
                         endTime = end,
                         endZoneOffset = null,
                         title = title,
-                        notes = "BiS - Treino em Casa"
+                        notes = "Anilha"
+                    )
+                )
+            )
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Grava uma corrida concluída no Health Connect. */
+    suspend fun writeRunSession(start: Instant, end: Instant, title: String): Boolean {
+        val client = clientOrNull() ?: return false
+        return try {
+            client.insertRecords(
+                listOf(
+                    ExerciseSessionRecord(
+                        exerciseType = ExerciseSessionRecord.EXERCISE_TYPE_RUNNING,
+                        startTime = start,
+                        startZoneOffset = null,
+                        endTime = end,
+                        endZoneOffset = null,
+                        title = title,
+                        notes = "Anilha"
+                    )
+                )
+            )
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Grava o peso registrado no Anilha de volta no Health Connect. */
+    suspend fun writeWeight(weightKg: Double): Boolean {
+        val client = clientOrNull() ?: return false
+        return try {
+            client.insertRecords(
+                listOf(
+                    WeightRecord(
+                        time = Instant.now(),
+                        zoneOffset = null,
+                        weight = Mass.kilograms(weightKg)
                     )
                 )
             )
@@ -84,7 +129,9 @@ class HealthConnectManager(private val context: Context) {
         val stepsToday: Long?,
         val sleepLastNightMinutes: Long?,
         val latestWeightKg: Double?,
-        val avgHeartRateBpm: Long?
+        val avgHeartRateBpm: Long?,
+        val exerciseSessionsLast7Days: Int? = null,
+        val latestExerciseTitle: String? = null
     )
 
     /** Lê passos de hoje, sono da última noite, peso mais recente e FC média. Tudo pode ser null. */
@@ -121,7 +168,7 @@ class HealthConnectManager(private val context: Context) {
                 client.readRecords(
                     ReadRecordsRequest(
                         WeightRecord::class,
-                        TimeRangeFilter.between(weekAgo, now)
+                        TimeRangeFilter.between(now.minusSeconds(90L * 24 * 3600), now)
                     )
                 ).records.maxByOrNull { it.time }?.weight?.inKilograms
             }.getOrNull()
@@ -136,7 +183,20 @@ class HealthConnectManager(private val context: Context) {
                 if (samples.isEmpty()) null else samples.map { it.beatsPerMinute }.average().toLong()
             }.getOrNull()
 
-            HealthSnapshot(steps, sleepMinutes, weight, hr)
+            val exercises = runCatching {
+                client.readRecords(
+                    ReadRecordsRequest(
+                        ExerciseSessionRecord::class,
+                        TimeRangeFilter.between(weekAgo, now)
+                    )
+                ).records
+            }.getOrNull()
+
+            HealthSnapshot(
+                steps, sleepMinutes, weight, hr,
+                exerciseSessionsLast7Days = exercises?.size,
+                latestExerciseTitle = exercises?.maxByOrNull { it.endTime }?.title
+            )
         } catch (_: Exception) {
             HealthSnapshot(null, null, null, null)
         }

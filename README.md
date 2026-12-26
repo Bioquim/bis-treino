@@ -1,8 +1,14 @@
-# BiS — Treino em Casa
+# Anilha
 
-App Android nativo (Kotlin + Jetpack Compose + Material 3) para o plano de 12 semanas
-do Miqueias: ficar trincado em 3 meses, perder gordura (especialmente visceral),
-ganhar fortalecimento e resistência física — em casa, só com halteres, 4 dias por semana.
+App Android nativo (Kotlin + Jetpack Compose + Material 3) do ciclo de 12 semanas
+do Miqueias: 28/12/2026 a 21/03/2027, sessão inaugural em 27/12/2026.
+Força na academia e em casa (halteres), corrida curta na esteira (terça) e
+corrida longa na beira-rio (domingo, fim da tarde). Sábado é descanso.
+Metas: 85 → 79–81 kg, 5 km contínuos na semana 8, +20–30% nas cargas
+principais por progressão dupla, aderência ≥ 85%.
+
+Sucessor do BiS: mesmo pacote (`com.miqueias.bis`), instala por cima e mantém
+o histórico (Room, migração 2 → 3 cria só a tabela de corridas).
 
 > **Aviso:** app de organização de treino e bem-estar geral. Não diagnostica,
 > não prescreve tratamento, não substitui profissional de saúde ou de educação física.
@@ -12,12 +18,20 @@ ganhar fortalecimento e resistência física — em casa, só com halteres, 4 di
 
 | Aba | O que tem |
 |---|---|
-| **Hoje** | Treino do dia (seg A, ter B, qui C, sex D), aquecimento, exercícios com séries/reps/PSE/descanso, dica de técnica e substituto, volta à calma. Quarta, sábado e domingo mostram descanso. |
-| **Plano** | As 12 semanas: 1–4 base, 5–8 progressão, 9–11 intensidade, 12 deload. |
-| **Treino** | Execução: marcar série feita, registrar a carga real do halter (kg), reps feitas, PSE 1–10 por série e anotação da sessão. Ao concluir, salva no celular (Room) e grava a sessão no Health Connect. |
-| **Análise** | Análise de vídeo de treino 100% no aparelho (ver abaixo). |
-| **Progresso** | Peso e cintura (registro manual), treinos concluídos (x/48), gráfico simples de peso e dados do relógio (passos, sono, peso, FC) quando sincronizados. |
-| **Ajustes** | Status do Health Connect, pedido de permissões, passo a passo Samsung Health → Health Connect e reinício do plano. |
+| **Hoje** | Sessão do dia com um toque para começar; sábado mostra descanso. Progresso do ciclo, aderência, peso e Health Connect. |
+| **Treino** | Sessões de força da semana (A empurrar, B pernas, C puxar, D corpo inteiro) e catálogo de exercícios. |
+| **Corrida** | Meta do dia, progressão até os 5 km, registro manual e histórico. |
+| **Progresso** | Peso/cintura, sessões, km de corrida, recordes e dados do relógio via Health Connect. |
+| **Plano** | As 12 semanas em 4 blocos (Base, Construção, Intensificação, Descarga e teste), aparência e ajustes de sincronização. |
+| **Análise** | Análise de vídeo de treino 100% no aparelho (MediaPipe). |
+
+Widgets na tela inicial (Glance): treino de hoje, sequência/aderência,
+peso/meta e próxima corrida, com toque abrindo direto na tela certa.
+
+Health Connect é a ponte de saúde (Galaxy Watch 6 via Samsung Health e
+Google Health/Fitbit quando sincronizam): lê passos, sono, FC, peso e
+sessões; grava sessão de força/corrida e peso. O Premium do Google Health
+não libera API nem escores para terceiros.
 
 ## Análise de vídeo de treino (nova)
 
