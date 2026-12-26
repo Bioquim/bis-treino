@@ -66,7 +66,7 @@ fun WorkoutScreen(vm: MainViewModel, dayId: String, onFinished: () -> Unit) {
         vm.startWorkout(day)
     }
     val current = active ?: return
-    val activeRest = day.code == "C" && day.week <= 2
+    val activeRest = false
 
     if (finished) {
         Column(

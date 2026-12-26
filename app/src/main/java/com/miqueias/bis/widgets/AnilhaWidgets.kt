@@ -216,7 +216,7 @@ class HojeWidget : GlanceAppWidget() {
         val weekday = LocalDate.now()
             .format(DateTimeFormatter.ofPattern("EEEE", Locale("pt", "BR")))
             .replaceFirstChar { it.uppercase() }
-        val activeRest = session.workoutDay?.let { it.code == "C" && it.week <= 2 } == true
+        val activeRest = session.workoutDay?.let { false } == true
         provideContent {
             WidgetShell(route = session.route) {
                 WidgetLabel("Hoje · $weekday")

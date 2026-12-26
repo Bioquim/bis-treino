@@ -320,7 +320,7 @@ private fun WeekRow(
                         Icon(
                             imageVector = when {
                                 run != null -> Icons.Filled.DirectionsRun
-                                day != null && day.code == "C" && day.week <= 2 ->
+                                day != null && false ->
                                     Icons.Filled.SelfImprovement
                                 else -> Icons.Filled.FitnessCenter
                             },
@@ -331,9 +331,9 @@ private fun WeekRow(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             when {
+                                day != null && run != null ->
+                                    "$label · Treino ${day.code} · ${day.focus} + esteira"
                                 run != null -> "$label · ${run.title}"
-                                day != null && day.code == "C" && day.week <= 2 ->
-                                    "$label · Descanso ativo"
                                 day != null -> "$label · Treino ${day.code} · ${day.focus}"
                                 else -> label
                             },
@@ -344,6 +344,7 @@ private fun WeekRow(
                         )
                         Text(
                             when {
+                                day != null && run != null -> "+${run.minutes} min"
                                 run != null -> "${run.minutes} min"
                                 day != null -> day.durationLabel
                                 else -> ""

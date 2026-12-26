@@ -79,7 +79,7 @@ fun HomeScreen(vm: MainViewModel, onOpenRoute: (String) -> Unit) {
         .replaceFirstChar { it.uppercase() }
     val nextSessions = (1..4).map { AnilhaCycle.sessionFor(today.plusDays(it.toLong())) }
         .filter { it.kind != AnilhaCycle.Kind.REST }
-    val activeRest = session.workoutDay?.let { it.code == "C" && it.week <= 2 } == true
+    val activeRest = session.workoutDay?.let { false } == true
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -350,7 +350,7 @@ fun HomeScreen(vm: MainViewModel, onOpenRoute: (String) -> Unit) {
                         nextSessions.forEachIndexed { index, next ->
                             if (index > 0) InsetDivider(start = 76)
                             val nextRest = next.workoutDay
-                                ?.let { it.code == "C" && it.week <= 2 } == true
+                                ?.let { false } == true
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()

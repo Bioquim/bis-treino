@@ -72,9 +72,8 @@ object AnilhaCycle {
                 subtitle = "Sábado livre",
                 location = "", route = "plano", week = week
             )
-            date.dayOfWeek == DayOfWeek.TUESDAY || date.dayOfWeek == DayOfWeek.SUNDAY -> {
-                val run = PlanData.runSessions(week)
-                    .first { it.weekdayLabel == if (date.dayOfWeek == DayOfWeek.TUESDAY) "Ter" else "Dom" }
+            date.dayOfWeek == DayOfWeek.SUNDAY -> {
+                val run = PlanData.runSessions(week).first { it.weekdayLabel == "Dom" }
                 DaySession(
                     date = date, kind = Kind.RUN,
                     title = "${run.title} · ${run.minutes} min",
@@ -94,9 +93,12 @@ object AnilhaCycle {
                     DaySession(
                         date = date, kind = Kind.STRENGTH,
                         title = day.title,
-                        subtitle = day.durationLabel,
+                        subtitle = if (date.dayOfWeek == DayOfWeek.TUESDAY)
+                            "${day.durationLabel} + esteira" else day.durationLabel,
                         location = day.location, route = "treino/${day.id}",
-                        week = week, workoutDay = day
+                        week = week, workoutDay = day,
+                        run = if (date.dayOfWeek == DayOfWeek.TUESDAY)
+                            PlanData.runSessions(week).first { it.weekdayLabel == "Ter" } else null
                     )
                 }
             }
@@ -108,7 +110,7 @@ object AnilhaCycle {
         var date = from
         repeat(14) {
             val session = sessionFor(date)
-            if (session.kind == Kind.RUN) return session
+            if (session.run != null) return session
             date = date.plusDays(1)
         }
         return null

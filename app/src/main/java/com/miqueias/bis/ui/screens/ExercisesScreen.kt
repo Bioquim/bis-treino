@@ -63,7 +63,7 @@ private val MuscleGroups = listOf(
 
 /** Descanso ativo das semanas 1 e 2. Não é o Treino C. */
 private fun WorkoutDay.isActiveRest(): Boolean =
-    code == "C" && week <= 2
+    false
 
 @Composable
 fun ExercisesScreen(vm: MainViewModel, onStartWorkout: (String) -> Unit = {}) {

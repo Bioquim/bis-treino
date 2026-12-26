@@ -71,7 +71,7 @@ fun RunScreen(vm: MainViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { Spacer(modifier = Modifier.height(4.dp)) }
-        item { ScreenHeader("Corrida", "Terça e domingo") }
+        item { ScreenHeader("Corrida", "Terça pós-treino · domingo longa") }
 
         // Próxima corrida em destaque, número grande.
         if (next?.run != null) {

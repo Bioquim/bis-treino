@@ -109,9 +109,9 @@ object ExerciseCatalog {
 }
 
 /**
- * Plano Anilha de 12 semanas — metas crescentes, sábado fora.
- * Seg A empurrar (academia) · Ter corrida curta (esteira) · Qua B pernas (academia)
- * Qui C puxar (casa, halteres; semanas 1–2 descanso ativo) · Sex D corpo inteiro
+ * Plano Anilha de 12 semanas, metas crescentes, sábado fora.
+ * Força 5 dias: Seg A empurrar · Ter B puxar e bíceps + esteira curta
+ * Qua C pernas · Qui D ombros e braços · Sex E posterior e glúteo
  * Dom corrida longa na beira-rio no fim da tarde (manhã é Data Science).
  * Progressão dupla: bateu o topo da faixa em todas as séries, sobe a carga
  * 2,5–5% na semana seguinte e volta ao início da faixa.
@@ -170,45 +170,28 @@ object PlanData {
             days = listOf(
                 day(
                     week, "A", "Seg", "Empurrar + core", "Academia",
-                    listOf("supino-halteres", "supino-inclinado", "desenvolvimento", "elevacao-lateral", "triceps-testa", "prancha"),
+                    listOf("supino-halteres", "supino-inclinado", "crucifixo", "desenvolvimento", "elevacao-lateral", "triceps-testa", "prancha"),
                     sets, reps, rpe, rest, block
                 ),
                 day(
-                    week, "B", "Qua", "Pernas", "Academia",
-                    listOf("goblet", "stiff", "afundo", "panturrilha", "dead-bug"),
+                    week, "B", "Ter", "Puxar + bíceps", "Academia",
+                    listOf("puxada-alta", "remada-curvada", "remada-serrote", "pullover", "rosca-direta", "rosca-martelo"),
+                    sets, reps, rpe, rest, block, finisherRun = true
+                ),
+                day(
+                    week, "C", "Qua", "Pernas", "Academia",
+                    listOf("goblet", "bulgaro", "afundo", "panturrilha", "dead-bug"),
                     sets, reps, rpe, rest, block
                 ),
-                if (week <= 2) {
-                    // Semanas 1–2: quinta é descanso ativo, não treino de puxar.
-                    WorkoutDay(
-                        id = "S${week}C",
-                        week = week,
-                        code = "C",
-                        weekdayLabel = "Qui",
-                        title = "Descanso ativo",
-                        focus = "Mobilidade, sem carga",
-                        warmup = listOf("10 min de caminhada leve"),
-                        exercises = listOf(
-                            PlannedExercise("prancha", 2, "30 s", "PSE 5", 60),
-                            PlannedExercise("dead-bug", 2, "8/lado", "PSE 5", 60),
-                            PlannedExercise("polichinelo", 2, "40 s", "PSE 5", 60)
-                        ),
-                        cooldown = listOf("Mobilidade de ombro, quadril e tornozelo (5 min)"),
-                        finisher = "Semana 3: quinta vira Treino C, em casa.",
-                        location = "Casa",
-                        durationLabel = "~25 min"
-                    )
-                } else {
-                    day(
-                        week, "C", "Qui", "Puxar + braços", "Casa · halteres",
-                        listOf("remada-serrote", "remada-curvada", "puxada-alta", "rosca-direta", "face-pull"),
-                        sets, reps, rpe, rest, block
-                    )
-                },
                 day(
-                    week, "D", "Sex", "Corpo inteiro", "Academia",
-                    listOf("flexao", "remada-serrote", "goblet", "desenvolvimento", "russian-twist"),
-                    sets, reps, rpe, rest, block, isFullBody = true
+                    week, "D", "Qui", "Ombros + braços", "Casa · halteres",
+                    listOf("desenvolvimento", "elevacao-lateral", "face-pull", "rosca-concentrada", "rosca-martelo", "triceps-coice", "mergulho-banco"),
+                    sets, reps, rpe, rest, block
+                ),
+                day(
+                    week, "E", "Sex", "Posterior + glúteo", "Academia",
+                    listOf("stiff", "elevacao-pelvica", "afundo", "panturrilha", "remada-serrote", "russian-twist"),
+                    sets, reps, rpe, rest, block
                 )
             )
         )
@@ -219,7 +202,7 @@ object PlanData {
     private fun day(
         week: Int, code: String, weekday: String, focus: String, location: String,
         exerciseIds: List<String>, sets: Int, reps: String, rpe: String, rest: Int,
-        block: Block, isFullBody: Boolean = false
+        block: Block, finisherRun: Boolean = false
     ): WorkoutDay {
         val exercises = exerciseIds.map { id ->
             val isCore = id in listOf("prancha", "russian-twist", "dead-bug")
@@ -252,11 +235,10 @@ object PlanData {
                 "Alongamento leve de 3–5 min",
                 "Respiração calma por 1 min"
             ),
-            finisher = when {
-                block == Block.DELOAD -> null
-                isFullBody -> "Esteira: 8 a 10 min, 1 min rápido e 1 min leve."
-                else -> null
-            },
+            finisher = if (finisherRun) {
+                val run = runSessions(week).first { it.weekdayLabel == "Ter" }
+                "Esteira ${run.minutes} min: ${run.structure.lowercase()}."
+            } else null,
             location = location,
             durationLabel = if (block == Block.DELOAD) "~35 min" else "~50 min"
         )
@@ -297,7 +279,7 @@ object PlanData {
         return listOf(
             RunSession(
                 week = w, weekdayLabel = "Ter", title = "Corrida curta",
-                location = "Esteira", minutes = tue.first,
+                location = "Esteira · pós-treino B", minutes = tue.first,
                 distanceLabel = "Curta e leve", structure = tue.second, note = tue.third
             ),
             RunSession(
@@ -309,15 +291,16 @@ object PlanData {
         )
     }
 
-    /** Treino de força do dia (seg=1, qua=3, qui=4, sex=5 no ISO). */
+    /** Treino de força do dia (seg=1 a sex=5 no ISO). */
     fun todayWorkout(week: Int, isoWeekday: Int): WorkoutDay? {
         val plan = buildPlan().firstOrNull { it.week == week } ?: return null
         val code = when (isoWeekday) {
             1 -> "A"
-            3 -> "B"
-            4 -> "C"
-            5 -> "D"
-            else -> return null // ter/dom = corrida, sáb = descanso
+            2 -> "B"
+            3 -> "C"
+            4 -> "D"
+            5 -> "E"
+            else -> return null // dom = corrida longa, sáb = descanso
         }
         return plan.days.first { it.code == code }
     }
