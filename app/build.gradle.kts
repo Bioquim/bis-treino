@@ -12,13 +12,36 @@ android {
         applicationId = "com.miqueias.bis"
         minSdk = 28
         targetSdk = 35
-        versionCode = 23
-        versionName = "2.3.0"
+        versionCode = 24
+        versionName = "2.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Assinatura fixa: segredos do ambiente (GitHub Actions). Sem segredos,
+    // cai para a chave debug, para o build local continuar funcionando.
+    signingConfigs {
+        create("release") {
+            val ksPath = System.getenv("ANILHA_KEYSTORE_PATH")
+            if (!ksPath.isNullOrBlank()) {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("ANILHA_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANILHA_KEY_ALIAS") ?: "anilha"
+                keyPassword = System.getenv("ANILHA_KEY_PASSWORD")
+                storeType = "PKCS12"
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            if (!System.getenv("ANILHA_KEYSTORE_PATH").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
         release {
+            if (!System.getenv("ANILHA_KEYSTORE_PATH").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

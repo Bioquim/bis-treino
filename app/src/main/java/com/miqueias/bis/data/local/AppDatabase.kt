@@ -128,6 +128,9 @@ interface WorkoutLogDao {
     @Query("SELECT * FROM set_logs ORDER BY id ASC")
     fun allSets(): Flow<List<SetLogEntity>>
 
+    @Query("SELECT * FROM set_logs ORDER BY id ASC")
+    suspend fun allSetsSync(): List<SetLogEntity>
+
     // Consultas pontuais para os widgets (sem Flow).
     @Query("SELECT * FROM workout_logs ORDER BY finishedAtEpochMs DESC")
     suspend fun allWorkoutsSync(): List<WorkoutLogEntity>
@@ -135,7 +138,7 @@ interface WorkoutLogDao {
 
 @Dao
 interface BodyMeasureDao {
-    @Insert suspend fun insert(measure: BodyMeasureEntity)
+    @Insert suspend fun insert(measure: BodyMeasureEntity): Long
     @Query("SELECT * FROM body_measures ORDER BY dateEpochMs ASC")
     fun all(): Flow<List<BodyMeasureEntity>>
     @Query("SELECT * FROM body_measures ORDER BY dateEpochMs ASC")

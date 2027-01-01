@@ -1,5 +1,6 @@
 package com.miqueias.bis.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +42,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.health.connect.client.PermissionController
 import com.miqueias.bis.ui.MainViewModel
 import com.miqueias.bis.ui.components.BisCard
 import com.miqueias.bis.ui.components.IconBadge
@@ -65,6 +67,11 @@ fun ProgressScreen(vm: MainViewModel) {
     val workouts by vm.workouts.collectAsState()
     val allSets by vm.allSets.collectAsState()
     val snapshot by vm.healthSnapshot.collectAsState()
+    val healthAvailable by vm.healthAvailable.collectAsState()
+    val healthPermsOk by vm.healthPermissionsOk.collectAsState()
+    val permissionLauncher = rememberLauncherForActivityResult(
+        PermissionController.createRequestPermissionResultContract()
+    ) { vm.refreshHealth() }
     val runs by vm.runs.collectAsState()
     val currentWeek = vm.currentWeek()
     var tab by remember { mutableStateOf(ProgressTab.RESUMO) }
@@ -283,9 +290,26 @@ fun ProgressScreen(vm: MainViewModel) {
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text("Relógio", style = MaterialTheme.typography.titleMedium)
                             }
-                            if (snapshot == null) {
+                            if (!healthAvailable) {
                                 Text(
-                                    "Sem dados. Ative em Plano, Ajustes.",
+                                    "Health Connect indisponível neste aparelho.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            } else if (!healthPermsOk) {
+                                Text(
+                                    "Sem permissão do Health Connect.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Button(
+                                    onClick = { permissionLauncher.launch(vm.health.permissions) },
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.fillMaxWidth().height(52.dp)
+                                ) { Text("Conectar Health Connect") }
+                            } else if (snapshot == null) {
+                                Text(
+                                    "Sem dados sincronizados ainda.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -311,7 +335,13 @@ fun ProgressScreen(vm: MainViewModel) {
                                 )
                             }
                             OutlinedButton(
-                                onClick = { vm.refreshHealth() },
+                                onClick = {
+                                    if (healthAvailable && !healthPermsOk) {
+                                        permissionLauncher.launch(vm.health.permissions)
+                                    } else {
+                                        vm.refreshHealth()
+                                    }
+                                },
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth().height(48.dp)
                             ) { Text("Atualizar") }

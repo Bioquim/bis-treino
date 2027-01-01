@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.Room
 import com.miqueias.bis.data.AnilhaCycle
+import com.miqueias.bis.data.BackupManager
 import com.miqueias.bis.data.PlanData
 import com.miqueias.bis.data.Prefs
 import com.miqueias.bis.data.health.HealthConnectManager
@@ -302,6 +303,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _healthAvailable.value = health.isAvailable()
             _healthPermissionsOk.value = health.hasAllPermissions()
             _healthSnapshot.value = health.readSnapshot()
+        }
+    }
+
+    fun exportBackup(onReady: (String) -> Unit) {
+        viewModelScope.launch {
+            runCatching { BackupManager.exportJson(db) }
+                .onSuccess(onReady)
+                .onFailure { _lastSyncMessage.value = "Backup falhou." }
+        }
+    }
+
+    fun importBackup(text: String, onDone: (String) -> Unit) {
+        viewModelScope.launch {
+            runCatching { BackupManager.importJson(db, text) }
+                .onSuccess {
+                    AnilhaWidgets.refresh(getApplication<Application>())
+                    onDone("Importado: ${it.workouts} treinos, ${it.runs} corridas, ${it.measures} medidas.")
+                }
+                .onFailure { onDone("Arquivo inválido.") }
         }
     }
 

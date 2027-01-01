@@ -1,6 +1,9 @@
 package com.miqueias.bis.ui.screens
 
 import android.content.Intent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.FileProvider
+import java.io.File
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.AnimatedVisibility
@@ -50,6 +53,23 @@ fun SettingsContent(vm: MainViewModel) {
     val permissionLauncher = rememberLauncherForActivityResult(
         PermissionController.createRequestPermissionResultContract()
     ) { vm.refreshHealth() }
+
+    var backupStatus by remember { mutableStateOf("") }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val text = runCatching {
+                context.contentResolver.openInputStream(uri)
+                    ?.bufferedReader()?.readText()
+            }.getOrNull()
+            if (text.isNullOrBlank()) {
+                backupStatus = "Arquivo inválido."
+            } else {
+                vm.importBackup(text) { backupStatus = it }
+            }
+        }
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BisCard(modifier = Modifier.fillMaxWidth()) {
@@ -144,6 +164,54 @@ fun SettingsContent(vm: MainViewModel) {
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth().height(48.dp)
                 ) { Text("Atualizar status") }
+            }
+        }
+
+        BisCard(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text("Backup", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Treinos, cargas, corridas, peso e cintura.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Button(
+                    onClick = {
+                        vm.exportBackup { json ->
+                            runCatching {
+                                val dir = File(context.cacheDir, "backups").apply { mkdirs() }
+                                val file = File(dir, "anilha-backup.json")
+                                file.writeText(json)
+                                val uri = FileProvider.getUriForFile(
+                                    context,
+                                    context.packageName + ".fileprovider",
+                                    file
+                                )
+                                val send = Intent(Intent.ACTION_SEND).apply {
+                                    type = "application/json"
+                                    putExtra(Intent.EXTRA_STREAM, uri)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(
+                                    Intent.createChooser(send, "Exportar backup")
+                                )
+                            }.onFailure { backupStatus = "Backup falhou." }
+                        }
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().height(52.dp)
+                ) { Text("Exportar backup") }
+                OutlinedButton(
+                    onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                ) { Text("Importar backup") }
+                if (backupStatus.isNotBlank()) {
+                    Text(backupStatus, style = MaterialTheme.typography.bodySmall)
+                }
             }
         }
 
