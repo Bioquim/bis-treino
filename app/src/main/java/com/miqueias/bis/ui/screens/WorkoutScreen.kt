@@ -208,7 +208,7 @@ fun WorkoutScreen(vm: MainViewModel, dayId: String, onFinished: () -> Unit) {
                             )
                         }
                     }
-                    sets.forEach { set ->
+                    sets.forEachIndexed { index, set ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -259,6 +259,62 @@ fun WorkoutScreen(vm: MainViewModel, dayId: String, onFinished: () -> Unit) {
                                 steps = 8,
                                 modifier = Modifier.weight(1f)
                             )
+                        }
+                        if (set.done) {
+                            val suggestion = com.miqueias.bis.model.suggestNextSet(
+                                planned = planned,
+                                weightKg = set.weightKg.replace(",", ".").toDoubleOrNull(),
+                                repsDone = set.repsDone.toIntOrNull(),
+                                rpe = set.rpe
+                            )
+                            val nextSet = sets.getOrNull(index + 1)
+                            if (suggestion != null) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            suggestion.label,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        Text(
+                                            suggestion.reason,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    if (nextSet != null && !nextSet.done) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                suggestion.weightKg?.let { kg ->
+                                                    val text = if (kg % 1.0 == 0.0) {
+                                                        kg.toInt().toString()
+                                                    } else {
+                                                        kg.toString().replace(".", ",")
+                                                    }
+                                                    vm.updateSet(
+                                                        planned.exerciseId,
+                                                        nextSet.setNumber,
+                                                        weight = text
+                                                    )
+                                                }
+                                                suggestion.reps?.let { reps ->
+                                                    vm.updateSet(
+                                                        planned.exerciseId,
+                                                        nextSet.setNumber,
+                                                        reps = reps.toString()
+                                                    )
+                                                }
+                                            },
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier = Modifier.height(48.dp)
+                                        ) { Text("Aplicar") }
+                                    }
+                                }
+                            }
                         }
                     }
                     Row(
